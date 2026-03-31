@@ -38,6 +38,23 @@ const images = {
     ammos: {}
 };
 
+// Keep this list in sync with the character PNGs in assets/characters/
+// (which are copied into dist/assets/characters during build).
+const CHARACTER_ASSET_KEYS = [
+    'andrew',
+    'cecia',
+    'charles',
+    'cindy',
+    'dekai',
+    'desmond',
+    'dyy',
+    'gibson',
+    'kenneth',
+    'pearl',
+    'raymond',
+    'ziyi'
+];
+
 // Load images
 function loadImages() {
     // Load backgrounds
@@ -54,17 +71,11 @@ function loadImages() {
     images.backgrounds.shawNight.src = 'assets/backgrounds/shawNight.png';
     
     // Load characters
-    images.characters.desmond = new Image();
-    images.characters.desmond.src = 'assets/characters/desmond.png';
-    
-    images.characters.gibson = new Image();
-    images.characters.gibson.src = 'assets/characters/gibson.png';
-    
-    images.characters.andrew = new Image();
-    images.characters.andrew.src = 'assets/characters/andrew.png';
-    
-    images.characters.dyy = new Image();
-    images.characters.dyy.src = 'assets/characters/dyy.png';
+    CHARACTER_ASSET_KEYS.forEach((characterKey) => {
+        const characterImage = new Image();
+        characterImage.src = `assets/characters/${characterKey}.png`;
+        images.characters[characterKey] = characterImage;
+    });
     
     // Load ammos
     images.ammos.desmond = new Image();
@@ -439,6 +450,27 @@ const CHARACTER_PROFILES = {
         }
     }
 };
+
+function getDefaultDisplayName(characterKey) {
+    if (characterKey === 'dyy') return 'DYY';
+    return characterKey.charAt(0).toUpperCase() + characterKey.slice(1);
+}
+
+// Ensure every character image key has a playable profile.
+// For decorative/skin-only characters, we reuse Desmond's moveset by default.
+CHARACTER_ASSET_KEYS.forEach((characterKey) => {
+    if (CHARACTER_PROFILES[characterKey]) return;
+
+    const base = CHARACTER_PROFILES.desmond;
+    CHARACTER_PROFILES[characterKey] = {
+        ...base,
+        displayName: getDefaultDisplayName(characterKey),
+        intro: 'A new challenger ready to fight at UST.',
+        perkText: base.perkText,
+        perk: { ...(base.perk || {}) },
+        ultimate: { ...(base.ultimate || {}) }
+    };
+});
 
 function getCharacterProfileByKey(characterKey) {
     return CHARACTER_PROFILES[characterKey] || CHARACTER_PROFILES.desmond;
@@ -3219,8 +3251,11 @@ window.addEventListener('keydown', (e) => {
     }
 
     keys[key] = true;
-    // Also store original key for arrow keys and numpad
+    // Store key, lowercase key, and code so numpad defaults (Numpad4/5/6/0) always resolve.
     keys[e.key] = true;
+    if (e.code) {
+        keys[e.code] = true;
+    }
 
     if (!e.repeat && gameRunning && !roundOver && !gamePaused && player1 && player2) {
         const now = performance.now();
@@ -3245,6 +3280,9 @@ window.addEventListener('keyup', (e) => {
     }
     keys[e.key.toLowerCase()] = false;
     keys[e.key] = false;
+    if (e.code) {
+        keys[e.code] = false;
+    }
 });
 
 document.addEventListener('visibilitychange', () => {
