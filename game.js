@@ -434,10 +434,14 @@ let gamePaused = false;
 let activeMenuScreen = 'main-menu-screen';
 let rebindingTarget = null;
 let rebindLockUntil = 0;
-let gameMode = 'pvp';
+let gameMode = 'pvp'; // 'pvp', 'cpu', 'training', 'multiplayer'
 let cpuDifficulty = 'easy';
 let cpuPlan = null;
 let roundRevealTimeoutId = null;
+
+let networkSocket = null;
+let isOnlineHost = false;
+let onlinePlayerNumber = 1;
 
 const performanceTelemetry = {
     fps: 0,
@@ -3116,6 +3120,11 @@ function backToMenu() {
         roundRevealTimeoutId = null;
     }
 
+    if (networkSocket) {
+        networkSocket.disconnect();
+        networkSocket = null;
+    }
+
     closePauseMenu();
 
     // Hide game container
@@ -3147,6 +3156,14 @@ function backToMenu() {
 }
 
 // Input Handlers
+function getPlayer1ActionForKey(inputKey) {
+    const p1 = gameSettings.controls.player1;
+    for (const [action, boundKey] of Object.entries(p1)) {
+        if (matchesControlKey(inputKey, boundKey)) return action;
+    }
+    return null;
+}
+
 window.addEventListener('keydown', (e) => {
     if (rebindingTarget) {
         e.preventDefault();
@@ -3194,8 +3211,34 @@ window.addEventListener('keydown', (e) => {
 
     const key = e.key.toLowerCase();
 
-    if ((gameMode === 'cpu' || gameMode === 'training') && isPlayer2ControlKey(e.key)) {
+    if ((gameMode === 'cpu' || gameMode === 'training' || gameMode === 'multiplayer') && isPlayer2ControlKey(e.key)) {
         e.preventDefault();
+        return;
+    }
+
+    if (gameMode === 'multiplayer' && networkSocket) {
+        const action = getPlayer1ActionForKey(e.key);
+        if (action) {
+            if (!e.repeat) {
+                networkSocket.emit('playerInput', { action, state: true });
+            }
+            
+            const myEngineKeyRole = isOnlineHost ? 'player1' : 'player2';
+            const mappedKey = gameSettings.controls[myEngineKeyRole][action];
+            if (mappedKey) {
+                keys[mappedKey.toLowerCase()] = true;
+                keys[mappedKey] = true;
+                
+                if (!e.repeat && gameRunning && !roundOver && !gamePaused) {
+                    const targetPlayer = isOnlineHost ? player1 : player2;
+                    handleDashInput(targetPlayer, mappedKey, performance.now());
+                }
+            }
+        }
+        
+        if (['j', 'k', 'l', 'u', 'w', 'a', 's', 'd'].includes(key)) {
+            e.preventDefault();
+        }
         return;
     }
 
@@ -3224,9 +3267,25 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => {
-    if ((gameMode === 'cpu' || gameMode === 'training') && isPlayer2ControlKey(e.key)) {
+    if ((gameMode === 'cpu' || gameMode === 'training' || gameMode === 'multiplayer') && isPlayer2ControlKey(e.key)) {
         return;
     }
+
+    if (gameMode === 'multiplayer' && networkSocket) {
+        const action = getPlayer1ActionForKey(e.key);
+        if (action) {
+            networkSocket.emit('playerInput', { action, state: false });
+            
+            const myEngineKeyRole = isOnlineHost ? 'player1' : 'player2';
+            const mappedKey = gameSettings.controls[myEngineKeyRole][action];
+            if (mappedKey) {
+                keys[mappedKey.toLowerCase()] = false;
+                keys[mappedKey] = false;
+            }
+        }
+        return;
+    }
+
     keys[e.key.toLowerCase()] = false;
     keys[e.key] = false;
     if (e.code) {
@@ -3537,6 +3596,20 @@ function updateGameState() {
             checkCollisions();
             checkProjectileCollisions();
             evaluateRoundEnd();
+
+            if (gameMode === 'multiplayer' && networkSocket) {
+                const myPlayer = isOnlineHost ? player1 : player2;
+                networkSocket.emit('playerState', {
+                    x: myPlayer.x,
+                    y: myPlayer.y,
+                    vx: myPlayer.velocityX,
+                    vy: myPlayer.velocityY,
+                    hp: myPlayer.health,
+                    ult: myPlayer.ultimate,
+                    facingRight: myPlayer.facingRight,
+                    state: myPlayer.animationState
+                });
+            }
         }
     }
 
@@ -4042,6 +4115,126 @@ function openNotImplementedMode(modeName) {
     showMenuScreen('not-implemented-screen');
 }
 
+function openMultiplayerSetup() {
+    gameMode = 'multiplayer';
+    gameSettings.mode = 'multiplayer';
+    saveSettings();
+    showMenuScreen('multiplayer-screen');
+    const statusText = document.getElementById('multiplayer-matchmaking-text');
+    
+    if (!window.io) {
+        statusText.textContent = "Socket.io not found! Server restart required.";
+        return;
+    }
+
+    if (networkSocket) {
+        networkSocket.disconnect();
+    }
+    
+    statusText.textContent = "Connecting to matchmaking server...";
+    networkSocket = io();
+
+    networkSocket.on('connect', () => {
+        statusText.textContent = "Connected. Waiting for opponent...";
+        networkSocket.emit('joinMatchmaking');
+    });
+
+    networkSocket.on('role', (data) => {
+        isOnlineHost = data.isPlayer1;
+        onlinePlayerNumber = data.isPlayer1 ? 1 : 2;
+    });
+
+    networkSocket.on('matchFound', () => {
+        // Show character selection screen
+        showMenuScreen('multiplayer-character-screen');
+        setCharacterPreview('p1-preview-mp', gameSettings.player1Character);
+        const title = document.getElementById('multiplayer-char-title');
+        if (title) title.textContent = "SELECT CHARACTER";
+        const btn = document.getElementById('multiplayer-ready-btn');
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "READY";
+            btn.style.opacity = "1.0";
+        }
+    });
+
+    networkSocket.on('opponentReadyStatus', () => {
+        // Just visual feedback if desired
+    });
+
+    networkSocket.on('gameStartWithCharacters', (data) => {
+        gameSettings.player1Character = data.myCharacter;
+        gameSettings.player2Character = data.opponentCharacter;
+        startGame();
+    });
+
+    networkSocket.on('opponentInput', (data) => {
+        const { action, state } = data;
+        const opponentEngineKeyRole = isOnlineHost ? 'player2' : 'player1';
+        const targetOpponent = isOnlineHost ? player2 : player1;
+        const engineKey = gameSettings.controls[opponentEngineKeyRole][action];
+        
+        if (engineKey) {
+            keys[engineKey] = state;
+            keys[engineKey.toLowerCase()] = state;
+            
+            if (state && gameRunning && !roundOver && !gamePaused && targetOpponent) {
+                handleDashInput(targetOpponent, engineKey, performance.now());
+            }
+        }
+    });
+
+    networkSocket.on('opponentState', (data) => {
+        if (!gameRunning || roundOver) return;
+        const targetOpponent = isOnlineHost ? player2 : player1;
+        if (targetOpponent) {
+            // Apply soft lerp for visual smoothness on position
+            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.4);
+            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.4);
+            targetOpponent.velocityX = data.vx;
+            targetOpponent.velocityY = data.vy;
+            targetOpponent.facingRight = data.facingRight;
+            
+            // Hard sync critical state
+            if (targetOpponent.health > data.hp) {
+                targetOpponent.health = data.hp;
+                const hpBar = isOnlineHost ? 'player2-health' : 'player1-health';
+                document.getElementById(hpBar).style.width = Math.max(0, (targetOpponent.health / targetOpponent.maxHealth) * 100) + '%';
+            }
+        }
+    });
+
+    networkSocket.on('opponentDisconnected', () => {
+        if (gameRunning) {
+            alert('Opponent disconnected');
+            backToMenu();
+        }
+    });
+
+    // We will do a simple state sync in update loop instead
+}
+
+function confirmMultiplayerCharacter() {
+    if (!networkSocket) return;
+    const btn = document.getElementById('multiplayer-ready-btn');
+    const title = document.getElementById('multiplayer-char-title');
+    if (title) title.textContent = "WAITING FOR OPPONENT...";
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "WAITING...";
+        btn.style.opacity = "0.5";
+    }
+    networkSocket.emit('characterSelectReady', { character: gameSettings.player1Character });
+}
+
+function cancelMultiplayerMatchmaking() {
+    if (networkSocket) {
+        networkSocket.disconnect();
+        networkSocket = null;
+    }
+    openMainMenu();
+}
+
 function updateMusicVolume(value) {
     gameSettings.musicVolume = Number(value);
     const valueNode = document.getElementById('music-volume-value');
@@ -4242,10 +4435,15 @@ function setCharacterPreview(elementId, characterKey) {
 
 function selectCharacter(player, character, clickEvent) {
     const isSoloScreen = activeMenuScreen === 'one-player-screen';
+    const isMultiplayerScreen = activeMenuScreen === 'multiplayer-character-screen';
 
     if (player === 1) {
         gameSettings.player1Character = character;
-        setCharacterPreview(isSoloScreen ? 'p1-preview-solo' : 'p1-preview', character);
+        if (isMultiplayerScreen) {
+            setCharacterPreview('p1-preview-mp', character);
+        } else {
+            setCharacterPreview(isSoloScreen ? 'p1-preview-solo' : 'p1-preview', character);
+        }
     } else {
         gameSettings.player2Character = character;
         setCharacterPreview(isSoloScreen ? 'p2-preview-solo' : 'p2-preview', character);
@@ -4325,6 +4523,8 @@ function startGame() {
         if (player2Label) {
             if (gameMode === 'training') {
                 player2Label.textContent = 'DUMMY';
+            } else if (gameMode === 'multiplayer') {
+                player2Label.textContent = 'ONLINE OPPONENT';
             } else {
                 player2Label.textContent = gameMode === 'cpu' ? `CPU (${cpuDifficulty.toUpperCase()})` : 'PLAYER 2';
             }
@@ -4389,6 +4589,7 @@ function applySavedMenuSelections() {
 
     const twoPlayerSelections = document.querySelector('#two-player-screen')?.querySelectorAll('.player-selection');
     const onePlayerSelections = document.querySelector('#one-player-screen')?.querySelectorAll('.player-selection');
+    const multiPlayerSelections = document.querySelector('#multiplayer-character-screen')?.querySelectorAll('.player-selection');
 
     const applyCharacterSelectionToGroup = (group, selectedKey) => {
         if (!group) return;
@@ -4401,11 +4602,13 @@ function applySavedMenuSelections() {
     applyCharacterSelectionToGroup(twoPlayerSelections?.[1], gameSettings.player2Character);
     applyCharacterSelectionToGroup(onePlayerSelections?.[0], gameSettings.player1Character);
     applyCharacterSelectionToGroup(onePlayerSelections?.[1], gameSettings.player2Character);
+    applyCharacterSelectionToGroup(multiPlayerSelections?.[0], gameSettings.player1Character);
 
     setCharacterPreview('p1-preview', gameSettings.player1Character);
     setCharacterPreview('p2-preview', gameSettings.player2Character);
     setCharacterPreview('p1-preview-solo', gameSettings.player1Character);
     setCharacterPreview('p2-preview-solo', gameSettings.player2Character);
+    setCharacterPreview('p1-preview-mp', gameSettings.player1Character);
 
     renderCharacterIntrosForCurrentSettings();
 }

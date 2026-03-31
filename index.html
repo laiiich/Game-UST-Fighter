@@ -18,7 +18,7 @@
                     <button class="start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
                     <button class="start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
                     <button class="start-btn" onclick="openTrainingSetup()">TRAINING</button>
-                    <button class="start-btn" onclick="openNotImplementedMode('Multiplayers')">MULTIPLAYERS</button>
+                    <button class="start-btn" onclick="openMultiplayerSetup()">MULTIPLAYERS</button>
                     <button class="start-btn" onclick="openSettingsMenu(false)">SETTINGS</button>
                     <button class="start-btn" onclick="openHelpMenu(false)">HELP</button>
                     <button class="start-btn" onclick="openAboutMenu(false)">ABOUT US</button>
@@ -384,6 +384,67 @@
                     <button class="menu-secondary-btn" onclick="openMainMenu()">BACK</button>
                 </div>
             </div>
+
+            <div id="multiplayer-screen" class="menu-screen">
+                <h1 class="game-title small-title">ONLINE MULTIPLAYER</h1>
+                <p id="multiplayer-matchmaking-text" class="game-subtitle">Connecting to server...</p>
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">CANCEL</button>
+                </div>
+            </div>
+
+            <div id="multiplayer-character-screen" class="menu-screen">
+                <h1 id="multiplayer-char-title" class="game-title small-title">SELECT CHARACTER</h1>
+                <div class="setup-layout" style="display: flex; justify-content: center; width: 100%;">
+                    <div class="player-selection mx-auto">
+                        <h3>Your Character</h3>
+                        <div class="character-options">
+                            <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                                <img src="assets/characters/desmond.png" alt="Desmond">
+                            </div>
+                            <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                                <img src="assets/characters/gibson.png" alt="Gibson">
+                            </div>
+                            <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                                <img src="assets/characters/andrew.png" alt="Andrew">
+                            </div>
+                            <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                                <img src="assets/characters/dyy.png" alt="DYY">
+                            </div>
+                            <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(1, 'cecia', event)">
+                                <img src="assets/characters/cecia.png" alt="Cecia">
+                            </div>
+                            <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(1, 'charles', event)">
+                                <img src="assets/characters/charles.png" alt="Charles">
+                            </div>
+                            <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(1, 'cindy', event)">
+                                <img src="assets/characters/cindy.png" alt="Cindy">
+                            </div>
+                            <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(1, 'dekai', event)">
+                                <img src="assets/characters/dekai.png" alt="Dekai">
+                            </div>
+                            <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(1, 'kenneth', event)">
+                                <img src="assets/characters/kenneth.png" alt="Kenneth">
+                            </div>
+                            <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(1, 'pearl', event)">
+                                <img src="assets/characters/pearl.png" alt="Pearl">
+                            </div>
+                            <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(1, 'raymond', event)">
+                                <img src="assets/characters/raymond.png" alt="Raymond">
+                            </div>
+                            <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(1, 'ziyi', event)">
+                                <img src="assets/characters/ziyi.png" alt="Ziyi">
+                            </div>
+                        </div>
+                        <div id="p1-preview-mp" class="character-preview" style="height: 150px;"></div>
+                    </div>
+                </div>
+                <!-- We reuse player1Character under the hood for simplicity -->
+                <div class="menu-row-buttons" style="margin-top: 2rem;">
+                    <button id="multiplayer-ready-btn" class="start-btn" onclick="confirmMultiplayerCharacter()">READY</button>
+                    <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">LEAVE</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -547,6 +608,7 @@
     </div>
 
     <script src="scripts/audioManager.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
     <script src="scripts/combatEntities.js"></script>
     <script src="scripts/coreMechanics.js"></script>
     <script src="game.js"></script>

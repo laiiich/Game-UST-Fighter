@@ -7,5 +7,8 @@
     "start": "node scripts/dev-server.js",
     "test": "node tests/regression.test.js",
     "build": "node scripts/build-release.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.3"
   }
 }
