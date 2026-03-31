@@ -106,14 +106,10 @@ io.on('connection', (socket) => {
     socket.to(socket.roomName).emit('opponentReadyStatus', { ready: true });
 
     if (room.p1.ready && room.p2.ready) {
-         io.to(room.p1.id).emit('gameStartWithCharacters', {
-             myCharacter: room.p1.char,
-             opponentCharacter: room.p2.char
-         });
-         io.to(room.p2.id).emit('gameStartWithCharacters', {
-             myCharacter: room.p2.char,
-             opponentCharacter: room.p1.char
-         });
+       io.to(socket.roomName).emit('gameStartWithCharacters', {
+         p1Character: room.p1.char,
+         p2Character: room.p2.char
+       });
          // Reset for rematch or just clear ready states
          room.p1.ready = false;
          room.p2.ready = false;

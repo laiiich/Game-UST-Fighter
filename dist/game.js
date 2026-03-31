@@ -3164,6 +3164,21 @@ function getPlayer1ActionForKey(inputKey) {
     return null;
 }
 
+function getMultiplayerActionForKey(inputKey) {
+    const action = getPlayer1ActionForKey(inputKey);
+    if (!action) return null;
+
+    // Make WASD feel consistent for the client controlling Player 2:
+    // A should always move world-left and D should always move world-right.
+    // Since the engine maps forward/back relative to side, swap forward/back for Player 2.
+    if (onlinePlayerNumber === 2) {
+        if (action === 'forward') return 'back';
+        if (action === 'back') return 'forward';
+    }
+
+    return action;
+}
+
 window.addEventListener('keydown', (e) => {
     if (rebindingTarget) {
         e.preventDefault();
@@ -3211,26 +3226,26 @@ window.addEventListener('keydown', (e) => {
 
     const key = e.key.toLowerCase();
 
-    if ((gameMode === 'cpu' || gameMode === 'training' || gameMode === 'multiplayer') && isPlayer2ControlKey(e.key)) {
+    if ((gameMode === 'cpu' || gameMode === 'training') && isPlayer2ControlKey(e.key)) {
         e.preventDefault();
         return;
     }
 
     if (gameMode === 'multiplayer' && networkSocket) {
-        const action = getPlayer1ActionForKey(e.key);
+        const action = getMultiplayerActionForKey(e.key);
         if (action) {
             if (!e.repeat) {
                 networkSocket.emit('playerInput', { action, state: true });
             }
             
-            const myEngineKeyRole = isOnlineHost ? 'player1' : 'player2';
+            const myEngineKeyRole = onlinePlayerNumber === 2 ? 'player2' : 'player1';
             const mappedKey = gameSettings.controls[myEngineKeyRole][action];
             if (mappedKey) {
                 keys[mappedKey.toLowerCase()] = true;
                 keys[mappedKey] = true;
                 
                 if (!e.repeat && gameRunning && !roundOver && !gamePaused) {
-                    const targetPlayer = isOnlineHost ? player1 : player2;
+                    const targetPlayer = onlinePlayerNumber === 2 ? player2 : player1;
                     handleDashInput(targetPlayer, mappedKey, performance.now());
                 }
             }
@@ -3267,16 +3282,16 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => {
-    if ((gameMode === 'cpu' || gameMode === 'training' || gameMode === 'multiplayer') && isPlayer2ControlKey(e.key)) {
+    if ((gameMode === 'cpu' || gameMode === 'training') && isPlayer2ControlKey(e.key)) {
         return;
     }
 
     if (gameMode === 'multiplayer' && networkSocket) {
-        const action = getPlayer1ActionForKey(e.key);
+        const action = getMultiplayerActionForKey(e.key);
         if (action) {
             networkSocket.emit('playerInput', { action, state: false });
             
-            const myEngineKeyRole = isOnlineHost ? 'player1' : 'player2';
+            const myEngineKeyRole = onlinePlayerNumber === 2 ? 'player2' : 'player1';
             const mappedKey = gameSettings.controls[myEngineKeyRole][action];
             if (mappedKey) {
                 keys[mappedKey.toLowerCase()] = false;
@@ -3598,7 +3613,7 @@ function updateGameState() {
             evaluateRoundEnd();
 
             if (gameMode === 'multiplayer' && networkSocket) {
-                const myPlayer = isOnlineHost ? player1 : player2;
+                const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
                 networkSocket.emit('playerState', {
                     x: myPlayer.x,
                     y: myPlayer.y,
@@ -4119,6 +4134,8 @@ function openMultiplayerSetup() {
     gameMode = 'multiplayer';
     gameSettings.mode = 'multiplayer';
     saveSettings();
+    isOnlineHost = false;
+    onlinePlayerNumber = 1;
     showMenuScreen('multiplayer-screen');
     const statusText = document.getElementById('multiplayer-matchmaking-text');
     
@@ -4142,12 +4159,21 @@ function openMultiplayerSetup() {
     networkSocket.on('role', (data) => {
         isOnlineHost = data.isPlayer1;
         onlinePlayerNumber = data.isPlayer1 ? 1 : 2;
+
+        // If role arrives after UI is shown, refresh the local selection view.
+        if (activeMenuScreen === 'multiplayer-character-screen') {
+            applySavedMenuSelections();
+            renderCharacterIntrosForCurrentSettings();
+        }
     });
 
     networkSocket.on('matchFound', () => {
         // Show character selection screen
         showMenuScreen('multiplayer-character-screen');
-        setCharacterPreview('p1-preview-mp', gameSettings.player1Character);
+        applySavedMenuSelections();
+        const myCharacter = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+        setCharacterPreview('p1-preview-mp', myCharacter);
+        renderCharacterIntrosForCurrentSettings();
         const title = document.getElementById('multiplayer-char-title');
         if (title) title.textContent = "SELECT CHARACTER";
         const btn = document.getElementById('multiplayer-ready-btn');
@@ -4163,15 +4189,26 @@ function openMultiplayerSetup() {
     });
 
     networkSocket.on('gameStartWithCharacters', (data) => {
-        gameSettings.player1Character = data.myCharacter;
-        gameSettings.player2Character = data.opponentCharacter;
+        if (data && data.p1Character && data.p2Character) {
+            gameSettings.player1Character = data.p1Character;
+            gameSettings.player2Character = data.p2Character;
+        } else {
+            // Backward compatibility with older server payloads
+            if (onlinePlayerNumber === 1) {
+                gameSettings.player1Character = data.myCharacter;
+                gameSettings.player2Character = data.opponentCharacter;
+            } else {
+                gameSettings.player1Character = data.opponentCharacter;
+                gameSettings.player2Character = data.myCharacter;
+            }
+        }
         startGame();
     });
 
     networkSocket.on('opponentInput', (data) => {
         const { action, state } = data;
-        const opponentEngineKeyRole = isOnlineHost ? 'player2' : 'player1';
-        const targetOpponent = isOnlineHost ? player2 : player1;
+        const opponentEngineKeyRole = onlinePlayerNumber === 2 ? 'player1' : 'player2';
+        const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
         const engineKey = gameSettings.controls[opponentEngineKeyRole][action];
         
         if (engineKey) {
@@ -4186,7 +4223,7 @@ function openMultiplayerSetup() {
 
     networkSocket.on('opponentState', (data) => {
         if (!gameRunning || roundOver) return;
-        const targetOpponent = isOnlineHost ? player2 : player1;
+        const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
         if (targetOpponent) {
             // Apply soft lerp for visual smoothness on position
             targetOpponent.x = lerp(targetOpponent.x, data.x, 0.4);
@@ -4198,7 +4235,7 @@ function openMultiplayerSetup() {
             // Hard sync critical state
             if (targetOpponent.health > data.hp) {
                 targetOpponent.health = data.hp;
-                const hpBar = isOnlineHost ? 'player2-health' : 'player1-health';
+                const hpBar = onlinePlayerNumber === 2 ? 'player1-health' : 'player2-health';
                 document.getElementById(hpBar).style.width = Math.max(0, (targetOpponent.health / targetOpponent.maxHealth) * 100) + '%';
             }
         }
@@ -4224,7 +4261,8 @@ function confirmMultiplayerCharacter() {
         btn.textContent = "WAITING...";
         btn.style.opacity = "0.5";
     }
-    networkSocket.emit('characterSelectReady', { character: gameSettings.player1Character });
+    const myCharacter = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+    networkSocket.emit('characterSelectReady', { character: myCharacter });
 }
 
 function cancelMultiplayerMatchmaking() {
@@ -4401,12 +4439,24 @@ function getCharacterIntroMarkup(characterKey) {
     `;
 }
 
-function renderCharacterIntro(player, isSoloScreen) {
-    const introId = player === 1
-        ? (isSoloScreen ? 'p1-intro-solo' : 'p1-intro')
-        : (isSoloScreen ? 'p2-intro-solo' : 'p2-intro');
+function renderCharacterIntro(player, isSoloScreen, isMultiplayerScreen = false) {
+    let introId;
+    if (player === 1) {
+        if (isMultiplayerScreen) introId = 'p1-intro-mp';
+        else if (isSoloScreen) introId = 'p1-intro-solo';
+        else introId = 'p1-intro';
+    } else {
+        if (isMultiplayerScreen) return; // Only 1 player choice in multiplayer lobby
+        if (isSoloScreen) introId = 'p2-intro-solo';
+        else introId = 'p2-intro';
+    }
 
-    const characterKey = player === 1 ? gameSettings.player1Character : gameSettings.player2Character;
+    let characterKey;
+    if (isMultiplayerScreen) {
+        characterKey = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+    } else {
+        characterKey = player === 1 ? gameSettings.player1Character : gameSettings.player2Character;
+    }
     const introElement = document.getElementById(introId);
     if (!introElement) return;
 
@@ -4418,6 +4468,7 @@ function renderCharacterIntrosForCurrentSettings() {
     renderCharacterIntro(2, true);
     renderCharacterIntro(1, false);
     renderCharacterIntro(2, false);
+    renderCharacterIntro(1, false, true); // For multiplayer
 }
 
 function setCharacterPreview(elementId, characterKey) {
@@ -4437,16 +4488,23 @@ function selectCharacter(player, character, clickEvent) {
     const isSoloScreen = activeMenuScreen === 'one-player-screen';
     const isMultiplayerScreen = activeMenuScreen === 'multiplayer-character-screen';
 
-    if (player === 1) {
-        gameSettings.player1Character = character;
-        if (isMultiplayerScreen) {
-            setCharacterPreview('p1-preview-mp', character);
+    if (isMultiplayerScreen) {
+        // Multiplayer lobby only shows "your character" but it must be stored
+        // into the correct slot (P1 vs P2) for consistent gameplay.
+        if (onlinePlayerNumber === 2) {
+            gameSettings.player2Character = character;
         } else {
-            setCharacterPreview(isSoloScreen ? 'p1-preview-solo' : 'p1-preview', character);
+            gameSettings.player1Character = character;
         }
+        setCharacterPreview('p1-preview-mp', character);
     } else {
-        gameSettings.player2Character = character;
-        setCharacterPreview(isSoloScreen ? 'p2-preview-solo' : 'p2-preview', character);
+        if (player === 1) {
+            gameSettings.player1Character = character;
+            setCharacterPreview(isSoloScreen ? 'p1-preview-solo' : 'p1-preview', character);
+        } else {
+            gameSettings.player2Character = character;
+            setCharacterPreview(isSoloScreen ? 'p2-preview-solo' : 'p2-preview', character);
+        }
     }
 
     // Update UI
@@ -4602,13 +4660,14 @@ function applySavedMenuSelections() {
     applyCharacterSelectionToGroup(twoPlayerSelections?.[1], gameSettings.player2Character);
     applyCharacterSelectionToGroup(onePlayerSelections?.[0], gameSettings.player1Character);
     applyCharacterSelectionToGroup(onePlayerSelections?.[1], gameSettings.player2Character);
-    applyCharacterSelectionToGroup(multiPlayerSelections?.[0], gameSettings.player1Character);
+    const multiplayerSelectedKey = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+    applyCharacterSelectionToGroup(multiPlayerSelections?.[0], multiplayerSelectedKey);
 
     setCharacterPreview('p1-preview', gameSettings.player1Character);
     setCharacterPreview('p2-preview', gameSettings.player2Character);
     setCharacterPreview('p1-preview-solo', gameSettings.player1Character);
     setCharacterPreview('p2-preview-solo', gameSettings.player2Character);
-    setCharacterPreview('p1-preview-mp', gameSettings.player1Character);
+    setCharacterPreview('p1-preview-mp', multiplayerSelectedKey);
 
     renderCharacterIntrosForCurrentSettings();
 }
