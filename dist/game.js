@@ -135,6 +135,109 @@ let gameSettings = {
 };
 
 const CHARACTER_PROFILES = {
+    andrew: {
+        displayName: 'Andrew',
+        intro: 'Ranged control fighter with enhanced projectile zoning.',
+        perkText: 'Passive: Projectile speed +35%',
+        perk: {
+            projectileSpeedMultiplier: 1.35
+        },
+        ultimate: {
+            name: 'Sky Barrage',
+            effectVariant: 'sky',
+            type: 'projectileBarrage',
+            projectileCount: 3,
+            projectileDamage: 7,
+            projectileSpeedMultiplier: 1.6,
+            recoveryFrames: 24
+        }
+    },
+    cecia: {
+        displayName: 'Cecia',
+        intro: 'Lightning rushdown specialist with precise airborne pressure.',
+        perkText: 'Passive: Dash speed +22%',
+        perk: {
+            dashSpeedMultiplier: 1.22
+        },
+        ultimate: {
+            name: 'Gyro Drive Smasher',
+            effectVariant: 'cammy-gyro',
+            type: 'aerialRush',
+            damage: 29,
+            range: 130,
+            startupFrames: 4,
+            activeFrames: 20,
+            recoveryFrames: 8,
+            hitStunFrames: 28,
+            knockbackX: 15,
+            launchY: -10,
+            invulnerableOnHit: 16,
+            rushSpeed: 18,
+            jumpBoost: 11
+        }
+    },
+    charles: {
+        displayName: 'Charles',
+        intro: 'Balanced striker focused on clean confirms into explosive finishers.',
+        perkText: 'Passive: Ultimate startup slightly faster',
+        perk: {
+            ultimateGainMultiplier: 1.05
+        },
+        ultimate: {
+            name: 'Explosive Uppercut',
+            effectVariant: 'explosive-uppercut',
+            type: 'melee',
+            damage: 30,
+            range: 90,
+            startupFrames: 5,
+            activeFrames: 14,
+            recoveryFrames: 8,
+            hitStunFrames: 26,
+            knockbackX: 16,
+            launchY: -12,
+            invulnerableOnHit: 16
+        }
+    },
+    cindy: {
+        displayName: 'Cindy',
+        intro: 'Chaotic pressure fighter with deceptive speed and rhythm breaks.',
+        perkText: 'Passive: Ultimate gain +25%',
+        perk: {
+            ultimateGainMultiplier: 1.25
+        },
+        ultimate: {
+            name: 'Chaos Engine',
+            effectVariant: 'chaos-engine',
+            type: 'starfall',
+            damage: 10,
+            starCount: 5,
+            spread: 190,
+            radius: 56,
+            startDelayFrames: 10,
+            delayStepFrames: 4,
+            recoveryFrames: 26
+        }
+    },
+    dekai: {
+        displayName: 'Dekai',
+        intro: 'Massive grappler who dominates with impact-heavy throws and slams.',
+        perkText: 'Passive: Better guard break pressure',
+        perk: {
+            blockDamageReduction: 0.84,
+            blockDepletionRate: 1.65
+        },
+        ultimate: {
+            name: 'Gigas Breaker',
+            effectVariant: 'hugo-suplex',
+            type: 'explosionWave',
+            damage: 16,
+            explosionCount: 3,
+            radius: 92,
+            delayStepFrames: 5,
+            recoveryFrames: 24,
+            forceGuardBreak: true
+        }
+    },
     desmond: {
         displayName: 'Desmond',
         intro: 'Rushdown brawler who overwhelms with movement pressure.',
@@ -155,6 +258,28 @@ const CHARACTER_PROFILES = {
             knockbackX: 16,
             launchY: -7,
             invulnerableOnHit: 14
+        }
+    },
+    dyy: {
+        displayName: 'DYY',
+        intro: 'Momentum fighter who builds meter quickly for big swings.',
+        perkText: 'Passive: Ultimate gain +20%',
+        perk: {
+            ultimateGainMultiplier: 1.2
+        },
+        ultimate: {
+            name: 'Vortex Slam',
+            effectVariant: 'vortex',
+            type: 'melee',
+            damage: 24,
+            range: 72,
+            startupFrames: 5,
+            activeFrames: 18,
+            recoveryFrames: 10,
+            hitStunFrames: 30,
+            knockbackX: 14,
+            launchY: -10,
+            invulnerableOnHit: 18
         }
     },
     gibson: {
@@ -182,164 +307,8 @@ const CHARACTER_PROFILES = {
             forceGuardBreak: true
         }
     },
-    andrew: {
-        displayName: 'Andrew',
-        intro: 'Ranged control fighter with enhanced projectile zoning.',
-        perkText: 'Passive: Projectile speed +35%',
-        perk: {
-            projectileSpeedMultiplier: 1.35
-        },
-        ultimate: {
-            name: 'Sky Barrage',
-            effectVariant: 'sky',
-            type: 'projectileBarrage',
-            projectileCount: 3,
-            projectileDamage: 7,
-            projectileSpeedMultiplier: 1.6,
-            recoveryFrames: 24
-        }
-    },
-    dyy: {
-        displayName: 'DYY',
-        intro: 'Momentum fighter who builds meter quickly for big swings.',
-        perkText: 'Passive: Ultimate gain +20%',
-        perk: {
-            ultimateGainMultiplier: 1.2
-        },
-        ultimate: {
-            name: 'Vortex Slam',
-            effectVariant: 'vortex',
-            type: 'melee',
-            damage: 24,
-            range: 72,
-            startupFrames: 5,
-            activeFrames: 18,
-            recoveryFrames: 10,
-            hitStunFrames: 30,
-            knockbackX: 14,
-            launchY: -10,
-            invulnerableOnHit: 18
-        }
-    },
-    ryu: {
-        displayName: 'Ryu',
-        assetCharacter: 'desmond',
-        intro: 'Balanced striker focused on clean confirms into explosive finishers.',
-        perkText: 'Passive: Ultimate startup slightly faster',
-        perk: {
-            ultimateGainMultiplier: 1.05
-        },
-        ultimate: {
-            name: 'Metsu Shoryuken',
-            effectVariant: 'ryu-metsu',
-            type: 'melee',
-            damage: 30,
-            range: 90,
-            startupFrames: 5,
-            activeFrames: 14,
-            recoveryFrames: 8,
-            hitStunFrames: 26,
-            knockbackX: 16,
-            launchY: -12,
-            invulnerableOnHit: 16
-        }
-    },
-    akuma: {
-        displayName: 'Akuma',
-        assetCharacter: 'dyy',
-        intro: 'Burst assassin with teleport-like pressure and brutal close-range punishes.',
-        perkText: 'Passive: Dash speed +15%, block stamina recovery +15%',
-        perk: {
-            dashSpeedMultiplier: 1.15,
-            blockRecoveryRate: 0.58
-        },
-        ultimate: {
-            name: 'Wrath of the Raging Demon',
-            effectVariant: 'akuma-demon',
-            type: 'melee',
-            damage: 33,
-            range: 68,
-            startupFrames: 3,
-            activeFrames: 20,
-            recoveryFrames: 10,
-            hitStunFrames: 32,
-            knockbackX: 10,
-            launchY: -8,
-            invulnerableOnHit: 20,
-            unblockable: true
-        }
-    },
-    zangief: {
-        displayName: 'Zangief',
-        assetCharacter: 'gibson',
-        intro: 'Command-grab powerhouse with huge threat range up close.',
-        perkText: 'Passive: Better guard chip reduction',
-        perk: {
-            blockDamageReduction: 0.86
-        },
-        ultimate: {
-            name: 'Ultimate Atomic Buster',
-            effectVariant: 'zangief-atomic',
-            type: 'explosionWave',
-            damage: 15,
-            explosionCount: 4,
-            radius: 78,
-            delayStepFrames: 4,
-            recoveryFrames: 24,
-            forceGuardBreak: true
-        }
-    },
-    oni: {
-        displayName: 'Oni',
-        assetCharacter: 'andrew',
-        intro: 'Demonic zoner blending explosive blasts and oppressive spacing.',
-        perkText: 'Passive: Projectile speed +28%, ultimate gain +10%',
-        perk: {
-            projectileSpeedMultiplier: 1.28,
-            ultimateGainMultiplier: 1.1
-        },
-        ultimate: {
-            name: 'Meido Gohado',
-            effectVariant: 'oni-hellfire',
-            type: 'deathRay',
-            damage: 11,
-            beamLength: 420,
-            beamWidth: 74,
-            beamTicks: 3,
-            tickIntervalFrames: 5,
-            startupFrames: 8,
-            recoveryFrames: 20,
-            unblockable: true
-        }
-    },
-    cammy: {
-        displayName: 'Cammy',
-        assetCharacter: 'andrew',
-        intro: 'Lightning rushdown specialist with precise airborne pressure.',
-        perkText: 'Passive: Dash speed +22%',
-        perk: {
-            dashSpeedMultiplier: 1.22
-        },
-        ultimate: {
-            name: 'Gyro Drive Smasher',
-            effectVariant: 'cammy-gyro',
-            type: 'aerialRush',
-            damage: 29,
-            range: 130,
-            startupFrames: 4,
-            activeFrames: 20,
-            recoveryFrames: 8,
-            hitStunFrames: 28,
-            knockbackX: 15,
-            launchY: -10,
-            invulnerableOnHit: 16,
-            rushSpeed: 18,
-            jumpBoost: 11
-        }
-    },
-    ken: {
-        displayName: 'Ken',
-        assetCharacter: 'desmond',
+    kenneth: {
+        displayName: 'Kenneth',
         intro: 'Aggressive fire-kick fighter with volatile corner carry.',
         perkText: 'Passive: Dash speed +18%, ultimate gain +8%',
         perk: {
@@ -347,8 +316,8 @@ const CHARACTER_PROFILES = {
             ultimateGainMultiplier: 1.08
         },
         ultimate: {
-            name: 'Shinryuken',
-            effectVariant: 'ken-inferno',
+            name: 'Inferno Uppercut',
+            effectVariant: 'inferno-uppercut',
             type: 'aerialRush',
             damage: 31,
             range: 120,
@@ -363,17 +332,38 @@ const CHARACTER_PROFILES = {
             jumpBoost: 9
         }
     },
-    gouken: {
-        displayName: 'Gouken',
-        assetCharacter: 'gibson',
+    pearl: {
+        displayName: 'Pearl',
+        intro: 'Demonic zoner blending explosive blasts and oppressive spacing.',
+        perkText: 'Passive: Projectile speed +28%, ultimate gain +10%',
+        perk: {
+            projectileSpeedMultiplier: 1.28,
+            ultimateGainMultiplier: 1.1
+        },
+        ultimate: {
+            name: 'Hellfire Beam',
+            effectVariant: 'hellfire-beam',
+            type: 'deathRay',
+            damage: 11,
+            beamLength: 420,
+            beamWidth: 74,
+            beamTicks: 3,
+            tickIntervalFrames: 5,
+            startupFrames: 8,
+            recoveryFrames: 20,
+            unblockable: true
+        }
+    },
+    raymond: {
+        displayName: 'Raymond',
         intro: 'Stoic master who trades mobility for crushing strike control.',
         perkText: 'Passive: Block stamina drains slower',
         perk: {
             blockDepletionRate: 1.55
         },
         ultimate: {
-            name: 'Shin Shoryuken',
-            effectVariant: 'gouken-ki',
+            name: 'Zenith Strike',
+            effectVariant: 'zenith-strike',
             type: 'deathRay',
             damage: 12,
             beamLength: 360,
@@ -384,93 +374,31 @@ const CHARACTER_PROFILES = {
             recoveryFrames: 18
         }
     },
-    juri: {
-        displayName: 'Juri',
-        assetCharacter: 'dyy',
-        intro: 'Chaotic pressure fighter with deceptive speed and rhythm breaks.',
-        perkText: 'Passive: Ultimate gain +25%',
+    ziyi: {
+        displayName: 'Ziyi',
+        intro: 'Burst assassin with teleport-like pressure and brutal close-range punishes.',
+        perkText: 'Passive: Dash speed +15%, block stamina recovery +15%',
         perk: {
-            ultimateGainMultiplier: 1.25
+            dashSpeedMultiplier: 1.15,
+            blockRecoveryRate: 0.58
         },
         ultimate: {
-            name: 'Feng Shui Engine',
-            effectVariant: 'juri-feng',
-            type: 'starfall',
-            damage: 10,
-            starCount: 5,
-            spread: 190,
-            radius: 56,
-            startDelayFrames: 10,
-            delayStepFrames: 4,
-            recoveryFrames: 26
-        }
-    },
-    evilryu: {
-        displayName: 'Evil Ryu',
-        assetCharacter: 'desmond',
-        intro: 'Dark beam specialist with high burst threat when meter is full.',
-        perkText: 'Passive: Projectile speed +20%, ultimate gain +12%',
-        perk: {
-            projectileSpeedMultiplier: 1.2,
-            ultimateGainMultiplier: 1.12
-        },
-        ultimate: {
-            name: 'Metsu Hadoken',
-            effectVariant: 'evilryu-darkbeam',
-            type: 'deathRay',
-            damage: 13,
-            beamLength: 460,
-            beamWidth: 82,
-            beamTicks: 4,
-            tickIntervalFrames: 5,
-            startupFrames: 7,
-            recoveryFrames: 20,
+            name: 'Shadow Execution',
+            effectVariant: 'shadow-execution',
+            type: 'melee',
+            damage: 33,
+            range: 68,
+            startupFrames: 3,
+            activeFrames: 20,
+            recoveryFrames: 10,
+            hitStunFrames: 32,
+            knockbackX: 10,
+            launchY: -8,
+            invulnerableOnHit: 20,
             unblockable: true
-        }
-    },
-    hugo: {
-        displayName: 'Hugo',
-        assetCharacter: 'gibson',
-        intro: 'Massive grappler who dominates with impact-heavy throws and slams.',
-        perkText: 'Passive: Better guard break pressure',
-        perk: {
-            blockDamageReduction: 0.84,
-            blockDepletionRate: 1.65
-        },
-        ultimate: {
-            name: 'Gigas Breaker',
-            effectVariant: 'hugo-suplex',
-            type: 'explosionWave',
-            damage: 16,
-            explosionCount: 3,
-            radius: 92,
-            delayStepFrames: 5,
-            recoveryFrames: 24,
-            forceGuardBreak: true
         }
     }
 };
-
-function getDefaultDisplayName(characterKey) {
-    if (characterKey === 'dyy') return 'DYY';
-    return characterKey.charAt(0).toUpperCase() + characterKey.slice(1);
-}
-
-// Ensure every character image key has a playable profile.
-// For decorative/skin-only characters, we reuse Desmond's moveset by default.
-CHARACTER_ASSET_KEYS.forEach((characterKey) => {
-    if (CHARACTER_PROFILES[characterKey]) return;
-
-    const base = CHARACTER_PROFILES.desmond;
-    CHARACTER_PROFILES[characterKey] = {
-        ...base,
-        displayName: getDefaultDisplayName(characterKey),
-        intro: 'A new challenger ready to fight at UST.',
-        perkText: base.perkText,
-        perk: { ...(base.perk || {}) },
-        ultimate: { ...(base.ultimate || {}) }
-    };
-});
 
 function getCharacterProfileByKey(characterKey) {
     return CHARACTER_PROFILES[characterKey] || CHARACTER_PROFILES.desmond;
@@ -1072,8 +1000,12 @@ class Fighter {
         const speed = 1.2;
         this.velocityX += moveX * speed;
         
-        // Keep sides fixed: Player 1 always faces right, Player 2 always faces left
-        this.facingRight = this.controls.isPlayer1;
+        // Update facing direction based on movement
+        if (moveX > 0) {
+            this.facingRight = true;
+        } else if (moveX < 0) {
+            this.facingRight = false;
+        }
         
         // Check for attacks
         this.checkAttacks();
@@ -1913,7 +1845,22 @@ class Fighter {
     }
     
     draw() {
+        const actualFacing = this.facingRight;
+        const actualVelocityX = this.velocityX;
+        // Force math to assume facing right so it draws a standard stickman
+        this.facingRight = true;
+        if (!actualFacing) {
+            this.velocityX = -this.velocityX;
+        }
+        
         ctx.save();
+        
+        // Flip the entire canvas horizontally around the player's X coordinate if facing left
+        if (!actualFacing) {
+            ctx.translate(this.x, 0);
+            ctx.scale(-1, 1);
+            ctx.translate(-this.x, 0);
+        }
         
         // Flash effect when hit or knocked down
         if (this.isKnockedDown) {
@@ -2016,6 +1963,8 @@ class Fighter {
         }
         
         ctx.restore();
+        this.facingRight = actualFacing;
+        this.velocityX = actualVelocityX;
     }
 
     drawDashEffect(headX, headY, bodyBottomY) {

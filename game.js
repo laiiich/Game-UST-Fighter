@@ -184,8 +184,8 @@ const CHARACTER_PROFILES = {
             ultimateGainMultiplier: 1.05
         },
         ultimate: {
-            name: 'Metsu Shoryuken',
-            effectVariant: 'ryu-metsu',
+            name: 'Explosive Uppercut',
+            effectVariant: 'explosive-uppercut',
             type: 'melee',
             damage: 30,
             range: 90,
@@ -206,8 +206,8 @@ const CHARACTER_PROFILES = {
             ultimateGainMultiplier: 1.25
         },
         ultimate: {
-            name: 'Feng Shui Engine',
-            effectVariant: 'juri-feng',
+            name: 'Chaos Engine',
+            effectVariant: 'chaos-engine',
             type: 'starfall',
             damage: 10,
             starCount: 5,
@@ -316,8 +316,8 @@ const CHARACTER_PROFILES = {
             ultimateGainMultiplier: 1.08
         },
         ultimate: {
-            name: 'Shinryuken',
-            effectVariant: 'ken-inferno',
+            name: 'Inferno Uppercut',
+            effectVariant: 'inferno-uppercut',
             type: 'aerialRush',
             damage: 31,
             range: 120,
@@ -341,8 +341,8 @@ const CHARACTER_PROFILES = {
             ultimateGainMultiplier: 1.1
         },
         ultimate: {
-            name: 'Meido Gohado',
-            effectVariant: 'oni-hellfire',
+            name: 'Hellfire Beam',
+            effectVariant: 'hellfire-beam',
             type: 'deathRay',
             damage: 11,
             beamLength: 420,
@@ -362,8 +362,8 @@ const CHARACTER_PROFILES = {
             blockDepletionRate: 1.55
         },
         ultimate: {
-            name: 'Shin Shoryuken',
-            effectVariant: 'gouken-ki',
+            name: 'Zenith Strike',
+            effectVariant: 'zenith-strike',
             type: 'deathRay',
             damage: 12,
             beamLength: 360,
@@ -383,8 +383,8 @@ const CHARACTER_PROFILES = {
             blockRecoveryRate: 0.58
         },
         ultimate: {
-            name: 'Wrath of the Raging Demon',
-            effectVariant: 'akuma-demon',
+            name: 'Shadow Execution',
+            effectVariant: 'shadow-execution',
             type: 'melee',
             damage: 33,
             range: 68,
@@ -1000,8 +1000,12 @@ class Fighter {
         const speed = 1.2;
         this.velocityX += moveX * speed;
         
-        // Keep sides fixed: Player 1 always faces right, Player 2 always faces left
-        this.facingRight = this.controls.isPlayer1;
+        // Update facing direction based on movement
+        if (moveX > 0) {
+            this.facingRight = true;
+        } else if (moveX < 0) {
+            this.facingRight = false;
+        }
         
         // Check for attacks
         this.checkAttacks();
@@ -1841,7 +1845,22 @@ class Fighter {
     }
     
     draw() {
+        const actualFacing = this.facingRight;
+        const actualVelocityX = this.velocityX;
+        // Force math to assume facing right so it draws a standard stickman
+        this.facingRight = true;
+        if (!actualFacing) {
+            this.velocityX = -this.velocityX;
+        }
+        
         ctx.save();
+        
+        // Flip the entire canvas horizontally around the player's X coordinate if facing left
+        if (!actualFacing) {
+            ctx.translate(this.x, 0);
+            ctx.scale(-1, 1);
+            ctx.translate(-this.x, 0);
+        }
         
         // Flash effect when hit or knocked down
         if (this.isKnockedDown) {
@@ -1944,6 +1963,8 @@ class Fighter {
         }
         
         ctx.restore();
+        this.facingRight = actualFacing;
+        this.velocityX = actualVelocityX;
     }
 
     drawDashEffect(headX, headY, bodyBottomY) {
