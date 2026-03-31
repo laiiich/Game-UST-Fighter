@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UST Fighter</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥊</text></svg>">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="start-screen" class="start-screen">
+        <div class="start-content">
+            <div id="main-menu-screen" class="menu-screen active">
+                <h1 class="game-title">UST FIGHTER</h1>
+                <p class="game-subtitle">Street Fighter Style Game</p>
+                <div class="main-menu-buttons">
+                    <button class="start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
+                    <button class="start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
+                    <button class="start-btn" onclick="openTrainingSetup()">TRAINING</button>
+                    <button class="start-btn" onclick="openNotImplementedMode('Multiplayers')">MULTIPLAYERS</button>
+                    <button class="start-btn" onclick="openSettingsMenu(false)">SETTINGS</button>
+                    <button class="start-btn" onclick="openHelpMenu(false)">HELP</button>
+                    <button class="start-btn" onclick="openAboutMenu(false)">ABOUT US</button>
+                </div>
+            </div>
+
+            <div id="one-player-screen" class="menu-screen">
+                <h1 id="one-player-title" class="game-title small-title">1 PLAYER</h1>
+                <p id="one-player-subtitle" class="game-subtitle">Choose stage, fighters, and CPU difficulty</p>
+
+                <div id="one-player-difficulty-section" class="selection-section">
+                    <h2>Select CPU Difficulty</h2>
+                    <div class="difficulty-options">
+                        <button class="menu-secondary-btn difficulty-btn selected" data-difficulty="easy" onclick="selectCpuDifficulty('easy', event)">EASY</button>
+                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="normal" onclick="selectCpuDifficulty('normal', event)">NORMAL</button>
+                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="hard" onclick="selectCpuDifficulty('hard', event)">HARD</button>
+                    </div>
+                </div>
+
+                <div id="training-options-section" class="selection-section" style="display: none;">
+                    <h2>Training Options</h2>
+                    <div class="settings-group toggles-group">
+                        <label class="toggle-row" for="training-infinite-ultimate-toggle">
+                            <span>Infinite Ultimate</span>
+                            <input id="training-infinite-ultimate-toggle" type="checkbox" onchange="toggleTrainingInfiniteUltimate(this.checked)">
+                        </label>
+                        <label class="toggle-row" for="training-damage-stats-toggle">
+                            <span>Show Damage Stats Panel</span>
+                            <input id="training-damage-stats-toggle" type="checkbox" checked onchange="toggleTrainingDamageStats(this.checked)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Select Background</h2>
+                    <div class="background-options">
+                        <div class="bg-option" data-bg="peak" onclick="selectBackground('peak')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;"></div>
+                            <span>Peak</span>
+                        </div>
+                        <div class="bg-option" data-bg="sundial" onclick="selectBackground('sundial')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;"></div>
+                            <span>Sundial</span>
+                        </div>
+                        <div class="bg-option" data-bg="LSK" onclick="selectBackground('LSK')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;"></div>
+                            <span>LSK</span>
+                        </div>
+                        <div class="bg-option" data-bg="shawNight" onclick="selectBackground('shawNight')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;"></div>
+                            <span>Shaw Night</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Select Characters</h2>
+                    <div class="character-selection">
+                        <div class="player-selection">
+                            <h3>Player</h3>
+                            <div class="character-options">
+                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                                    <img src="assets/characters/desmond.png" alt="Desmond">
+                                </div>
+                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                                    <img src="assets/characters/gibson.png" alt="Gibson">
+                                </div>
+                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                                    <img src="assets/characters/andrew.png" alt="Andrew">
+                                </div>
+                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                                    <img src="assets/characters/dyy.png" alt="DYY">
+                                </div>
+                                <div class="char-btn" data-character="ryu" title="Ryu" onclick="selectCharacter(1, 'ryu', event)"><img src="assets/characters/desmond.png" alt="Ryu"></div>
+                                <div class="char-btn" data-character="akuma" title="Akuma" onclick="selectCharacter(1, 'akuma', event)"><img src="assets/characters/dyy.png" alt="Akuma"></div>
+                                <div class="char-btn" data-character="zangief" title="Zangief" onclick="selectCharacter(1, 'zangief', event)"><img src="assets/characters/gibson.png" alt="Zangief"></div>
+                                <div class="char-btn" data-character="oni" title="Oni" onclick="selectCharacter(1, 'oni', event)"><img src="assets/characters/andrew.png" alt="Oni"></div>
+                                <div class="char-btn" data-character="cammy" title="Cammy" onclick="selectCharacter(1, 'cammy', event)"><img src="assets/characters/andrew.png" alt="Cammy"></div>
+                                <div class="char-btn" data-character="ken" title="Ken" onclick="selectCharacter(1, 'ken', event)"><img src="assets/characters/desmond.png" alt="Ken"></div>
+                                <div class="char-btn" data-character="gouken" title="Gouken" onclick="selectCharacter(1, 'gouken', event)"><img src="assets/characters/gibson.png" alt="Gouken"></div>
+                                <div class="char-btn" data-character="juri" title="Juri" onclick="selectCharacter(1, 'juri', event)"><img src="assets/characters/dyy.png" alt="Juri"></div>
+                                <div class="char-btn" data-character="evilryu" title="Evil Ryu" onclick="selectCharacter(1, 'evilryu', event)"><img src="assets/characters/desmond.png" alt="Evil Ryu"></div>
+                                <div class="char-btn" data-character="hugo" title="Hugo" onclick="selectCharacter(1, 'hugo', event)"><img src="assets/characters/gibson.png" alt="Hugo"></div>
+                            </div>
+                            <div id="p1-preview-solo" class="character-preview"></div>
+                            <div id="p1-intro-solo" class="character-intro-card"></div>
+                        </div>
+
+                        <div class="player-selection">
+                            <h3 id="one-player-opponent-label">CPU</h3>
+                            <div class="character-options">
+                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(2, 'desmond', event)">
+                                    <img src="assets/characters/desmond.png" alt="Desmond">
+                                </div>
+                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(2, 'gibson', event)">
+                                    <img src="assets/characters/gibson.png" alt="Gibson">
+                                </div>
+                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(2, 'andrew', event)">
+                                    <img src="assets/characters/andrew.png" alt="Andrew">
+                                </div>
+                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(2, 'dyy', event)">
+                                    <img src="assets/characters/dyy.png" alt="DYY">
+                                </div>
+                                <div class="char-btn" data-character="ryu" title="Ryu" onclick="selectCharacter(2, 'ryu', event)"><img src="assets/characters/desmond.png" alt="Ryu"></div>
+                                <div class="char-btn" data-character="akuma" title="Akuma" onclick="selectCharacter(2, 'akuma', event)"><img src="assets/characters/dyy.png" alt="Akuma"></div>
+                                <div class="char-btn" data-character="zangief" title="Zangief" onclick="selectCharacter(2, 'zangief', event)"><img src="assets/characters/gibson.png" alt="Zangief"></div>
+                                <div class="char-btn" data-character="oni" title="Oni" onclick="selectCharacter(2, 'oni', event)"><img src="assets/characters/andrew.png" alt="Oni"></div>
+                                <div class="char-btn" data-character="cammy" title="Cammy" onclick="selectCharacter(2, 'cammy', event)"><img src="assets/characters/andrew.png" alt="Cammy"></div>
+                                <div class="char-btn" data-character="ken" title="Ken" onclick="selectCharacter(2, 'ken', event)"><img src="assets/characters/desmond.png" alt="Ken"></div>
+                                <div class="char-btn" data-character="gouken" title="Gouken" onclick="selectCharacter(2, 'gouken', event)"><img src="assets/characters/gibson.png" alt="Gouken"></div>
+                                <div class="char-btn" data-character="juri" title="Juri" onclick="selectCharacter(2, 'juri', event)"><img src="assets/characters/dyy.png" alt="Juri"></div>
+                                <div class="char-btn" data-character="evilryu" title="Evil Ryu" onclick="selectCharacter(2, 'evilryu', event)"><img src="assets/characters/desmond.png" alt="Evil Ryu"></div>
+                                <div class="char-btn" data-character="hugo" title="Hugo" onclick="selectCharacter(2, 'hugo', event)"><img src="assets/characters/gibson.png" alt="Hugo"></div>
+                            </div>
+                            <div id="p2-preview-solo" class="character-preview"></div>
+                            <div id="p2-intro-solo" class="character-intro-card"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="openMainMenu()">BACK</button>
+                    <button id="one-player-start-btn" class="start-btn" onclick="startOnePlayerGame()">START FIGHT</button>
+                </div>
+            </div>
+
+            <div id="two-player-screen" class="menu-screen">
+                <h1 class="game-title small-title">2 PLAYERS</h1>
+                <p class="game-subtitle">Choose background and characters</p>
+
+                <div class="selection-section">
+                    <h2>Select Background</h2>
+                    <div class="background-options">
+                        <div class="bg-option" data-bg="peak" onclick="selectBackground('peak')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;"></div>
+                            <span>Peak</span>
+                        </div>
+                        <div class="bg-option" data-bg="sundial" onclick="selectBackground('sundial')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;"></div>
+                            <span>Sundial</span>
+                        </div>
+                        <div class="bg-option" data-bg="LSK" onclick="selectBackground('LSK')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;"></div>
+                            <span>LSK</span>
+                        </div>
+                        <div class="bg-option" data-bg="shawNight" onclick="selectBackground('shawNight')">
+                            <div class="bg-preview" style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;"></div>
+                            <span>Shaw Night</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Select Characters</h2>
+                    <div class="character-selection">
+                        <div class="player-selection">
+                            <h3>Player 1</h3>
+                            <div class="character-options">
+                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                                    <img src="assets/characters/desmond.png" alt="Desmond">
+                                </div>
+                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                                    <img src="assets/characters/gibson.png" alt="Gibson">
+                                </div>
+                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                                    <img src="assets/characters/andrew.png" alt="Andrew">
+                                </div>
+                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                                    <img src="assets/characters/dyy.png" alt="DYY">
+                                </div>
+                                <div class="char-btn" data-character="ryu" title="Ryu" onclick="selectCharacter(1, 'ryu', event)"><img src="assets/characters/desmond.png" alt="Ryu"></div>
+                                <div class="char-btn" data-character="akuma" title="Akuma" onclick="selectCharacter(1, 'akuma', event)"><img src="assets/characters/dyy.png" alt="Akuma"></div>
+                                <div class="char-btn" data-character="zangief" title="Zangief" onclick="selectCharacter(1, 'zangief', event)"><img src="assets/characters/gibson.png" alt="Zangief"></div>
+                                <div class="char-btn" data-character="oni" title="Oni" onclick="selectCharacter(1, 'oni', event)"><img src="assets/characters/andrew.png" alt="Oni"></div>
+                                <div class="char-btn" data-character="cammy" title="Cammy" onclick="selectCharacter(1, 'cammy', event)"><img src="assets/characters/andrew.png" alt="Cammy"></div>
+                                <div class="char-btn" data-character="ken" title="Ken" onclick="selectCharacter(1, 'ken', event)"><img src="assets/characters/desmond.png" alt="Ken"></div>
+                                <div class="char-btn" data-character="gouken" title="Gouken" onclick="selectCharacter(1, 'gouken', event)"><img src="assets/characters/gibson.png" alt="Gouken"></div>
+                                <div class="char-btn" data-character="juri" title="Juri" onclick="selectCharacter(1, 'juri', event)"><img src="assets/characters/dyy.png" alt="Juri"></div>
+                                <div class="char-btn" data-character="evilryu" title="Evil Ryu" onclick="selectCharacter(1, 'evilryu', event)"><img src="assets/characters/desmond.png" alt="Evil Ryu"></div>
+                                <div class="char-btn" data-character="hugo" title="Hugo" onclick="selectCharacter(1, 'hugo', event)"><img src="assets/characters/gibson.png" alt="Hugo"></div>
+                            </div>
+                            <div id="p1-preview" class="character-preview"></div>
+                            <div id="p1-intro" class="character-intro-card"></div>
+                        </div>
+
+                        <div class="player-selection">
+                            <h3>Player 2</h3>
+                            <div class="character-options">
+                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(2, 'desmond', event)">
+                                    <img src="assets/characters/desmond.png" alt="Desmond">
+                                </div>
+                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(2, 'gibson', event)">
+                                    <img src="assets/characters/gibson.png" alt="Gibson">
+                                </div>
+                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(2, 'andrew', event)">
+                                    <img src="assets/characters/andrew.png" alt="Andrew">
+                                </div>
+                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(2, 'dyy', event)">
+                                    <img src="assets/characters/dyy.png" alt="DYY">
+                                </div>
+                                <div class="char-btn" data-character="ryu" title="Ryu" onclick="selectCharacter(2, 'ryu', event)"><img src="assets/characters/desmond.png" alt="Ryu"></div>
+                                <div class="char-btn" data-character="akuma" title="Akuma" onclick="selectCharacter(2, 'akuma', event)"><img src="assets/characters/dyy.png" alt="Akuma"></div>
+                                <div class="char-btn" data-character="zangief" title="Zangief" onclick="selectCharacter(2, 'zangief', event)"><img src="assets/characters/gibson.png" alt="Zangief"></div>
+                                <div class="char-btn" data-character="oni" title="Oni" onclick="selectCharacter(2, 'oni', event)"><img src="assets/characters/andrew.png" alt="Oni"></div>
+                                <div class="char-btn" data-character="cammy" title="Cammy" onclick="selectCharacter(2, 'cammy', event)"><img src="assets/characters/andrew.png" alt="Cammy"></div>
+                                <div class="char-btn" data-character="ken" title="Ken" onclick="selectCharacter(2, 'ken', event)"><img src="assets/characters/desmond.png" alt="Ken"></div>
+                                <div class="char-btn" data-character="gouken" title="Gouken" onclick="selectCharacter(2, 'gouken', event)"><img src="assets/characters/gibson.png" alt="Gouken"></div>
+                                <div class="char-btn" data-character="juri" title="Juri" onclick="selectCharacter(2, 'juri', event)"><img src="assets/characters/dyy.png" alt="Juri"></div>
+                                <div class="char-btn" data-character="evilryu" title="Evil Ryu" onclick="selectCharacter(2, 'evilryu', event)"><img src="assets/characters/desmond.png" alt="Evil Ryu"></div>
+                                <div class="char-btn" data-character="hugo" title="Hugo" onclick="selectCharacter(2, 'hugo', event)"><img src="assets/characters/gibson.png" alt="Hugo"></div>
+                            </div>
+                            <div id="p2-preview" class="character-preview"></div>
+                            <div id="p2-intro" class="character-intro-card"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="openMainMenu()">BACK</button>
+                    <button class="start-btn" onclick="startGame()">START FIGHT</button>
+                </div>
+            </div>
+
+            <div id="settings-screen" class="menu-screen">
+                <h1 class="game-title small-title">SETTINGS</h1>
+                <p class="game-subtitle">Music, sound effects, and controls</p>
+
+                <div class="selection-section">
+                    <h2>Audio Settings</h2>
+                </div>
+
+                <div class="settings-group">
+                    <label for="music-volume">Background Music Volume: <span id="music-volume-value">70</span>%</label>
+                    <input id="music-volume" type="range" min="0" max="100" value="70" oninput="updateMusicVolume(this.value)">
+                </div>
+
+                <div class="settings-group">
+                    <label for="sfx-volume">Sound Effect Volume: <span id="sfx-volume-value">70</span>%</label>
+                    <input id="sfx-volume" type="range" min="0" max="100" value="70" oninput="updateSfxVolume(this.value)">
+                </div>
+
+                <div class="settings-group toggles-group">
+                    <label class="toggle-row" for="adaptive-difficulty-toggle">
+                        <span>Adaptive CPU Difficulty</span>
+                        <input id="adaptive-difficulty-toggle" type="checkbox" checked onchange="toggleAdaptiveDifficulty(this.checked)">
+                    </label>
+                    <label class="toggle-row" for="performance-mode-toggle">
+                        <span>Performance Mode</span>
+                        <input id="performance-mode-toggle" type="checkbox" onchange="togglePerformanceMode(this.checked)">
+                    </label>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Customized Buttons</h2>
+                    <div id="controls-settings" class="controls-settings"></div>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Player Progress</h2>
+                    <div id="progress-summary" class="help-content progress-summary">
+                        <p>Loading progress...</p>
+                    </div>
+                    <div class="menu-row-buttons">
+                        <button class="menu-secondary-btn" onclick="resetPlayerProgress()">RESET PROGRESS</button>
+                    </div>
+                </div>
+
+                <div class="selection-section">
+                    <h2>Performance Telemetry</h2>
+                    <div id="performance-report" class="help-content progress-summary">
+                        <p><strong>FPS:</strong> --</p>
+                    </div>
+                </div>
+
+                <div class="menu-row-buttons">
+                    <button id="settings-back-btn" class="menu-secondary-btn" onclick="closeSettingsMenu()">BACK</button>
+                </div>
+            </div>
+
+            <div id="help-screen" class="menu-screen">
+                <h1 class="game-title small-title">HELP</h1>
+                <div class="help-content">
+                    <p>Pick <strong>2 PLAYERS</strong> to start a local match.</p>
+                    <p>Use <strong>Settings</strong> to adjust audio and customize keys.</p>
+                    <p>During gameplay, press <strong>ESC</strong> to open options: Resume, Setting, Quit Game.</p>
+                </div>
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="closeHelpMenu()">BACK</button>
+                </div>
+            </div>
+
+            <div id="about-screen" class="menu-screen">
+                <h1 class="game-title small-title">ABOUT US</h1>
+                <div class="help-content">
+                    <p><strong>UST Fighter</strong> is a campus-themed fighting game built for fun local battles.</p>
+                    <p>Featuring custom characters, ultimate attacks, and interactive stage backgrounds.</p>
+                </div>
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="closeAboutMenu()">BACK</button>
+                </div>
+            </div>
+
+            <div id="not-implemented-screen" class="menu-screen">
+                <h1 class="game-title small-title">COMING SOON</h1>
+                <p id="not-implemented-text" class="game-subtitle"></p>
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="openMainMenu()">BACK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container" id="game-container" style="display: none;">
+        <!-- Street Fighter Style UI Overlay -->
+        <div class="sf-ui-overlay">
+            <!-- Player 1 HUD -->
+            <div class="player-hud player1-hud">
+                <div class="portrait-container">
+                    <div id="p1-portrait" class="portrait"></div>
+                    <div class="portrait-border"></div>
+                </div>
+                <div class="hud-info">
+                    <div class="player-label">PLAYER 1</div>
+                    <div class="health-container">
+                        <div class="health-bg"></div>
+                        <div id="player1-health" class="health-fill"></div>
+                        <div class="health-border"></div>
+                    </div>
+                    <div class="ultimate-container">
+                        <div class="ultimate-bg"></div>
+                        <div id="player1-ultimate" class="ultimate-fill"></div>
+                        <div class="ultimate-border"></div>
+                        <div class="ultimate-label">ULTIMATE</div>
+                    </div>
+                    <div class="block-stamina-container">
+                        <div class="block-stamina-bg"></div>
+                        <div id="p1-block-stamina" class="block-stamina-fill"></div>
+                        <div class="block-stamina-border"></div>
+                        <div class="block-stamina-label">BLOCK</div>
+                    </div>
+                    <div class="stats-row">
+                        <div class="combo-display">
+                            <span id="p1-combo" class="combo-text">0 HITS</span>
+                        </div>
+                        <div class="throw-ammo">
+                            <span class="ammo-label">THROWS:</span>
+                            <span id="p1-throw-ammo" class="ammo-count">3</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Center Timer -->
+            <div class="timer-container">
+                <div class="ko-label">K.O.</div>
+                <div class="timer-display">
+                    <div id="timer" class="timer-number">99</div>
+                </div>
+            </div>
+            
+            <!-- Player 2 HUD -->
+            <div class="player-hud player2-hud">
+                <div class="hud-info">
+                    <div class="player-label">PLAYER 2</div>
+                    <div class="health-container">
+                        <div class="health-bg"></div>
+                        <div id="player2-health" class="health-fill"></div>
+                        <div class="health-border"></div>
+                    </div>
+                    <div class="ultimate-container">
+                        <div class="ultimate-bg"></div>
+                        <div id="player2-ultimate" class="ultimate-fill"></div>
+                        <div class="ultimate-border"></div>
+                        <div class="ultimate-label">ULTIMATE</div>
+                    </div>
+                    <div class="block-stamina-container">
+                        <div class="block-stamina-bg"></div>
+                        <div id="p2-block-stamina" class="block-stamina-fill"></div>
+                        <div class="block-stamina-border"></div>
+                        <div class="block-stamina-label">BLOCK</div>
+                    </div>
+                    <div class="stats-row">
+                        <div class="throw-ammo">
+                            <span class="ammo-label">THROWS:</span>
+                            <span id="p2-throw-ammo" class="ammo-count">3</span>
+                        </div>
+                        <div class="combo-display">
+                            <span id="p2-combo" class="combo-text">0 HITS</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="portrait-container">
+                    <div id="p2-portrait" class="portrait"></div>
+                    <div class="portrait-border"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Controls Display -->
+        <div class="controls-panel">
+            <div class="controls-section">
+                <h3>Player 1 Controls</h3>
+                <div class="control-group">
+                    <div class="control-label">Movement:</div>
+                    <div class="keys">
+                        <span class="key">W</span> Jump
+                        <span class="key">A</span> Left
+                        <span class="key">D</span> Right
+                        <span class="key">S</span> Block
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Attacks:</div>
+                    <div class="keys">
+                        <span class="key">J</span> Punch
+                        <span class="key">K</span> Kick
+                        <span class="key">L</span> Throw (3 ammo)
+                        <span class="key">U</span> Ultimate (when full)
+                    </div>
+                </div>
+            </div>
+            <div class="controls-section">
+                <h3>Player 2 Controls</h3>
+                <div class="control-group">
+                    <div class="control-label">Movement:</div>
+                    <div class="keys">
+                        <span class="key">↑</span> Jump
+                        <span class="key">←</span> Left
+                        <span class="key">→</span> Right
+                        <span class="key">↓</span> Block
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Attacks:</div>
+                    <div class="keys">
+                        <span class="key">Num4</span> Punch
+                        <span class="key">Num5</span> Kick
+                        <span class="key">Num6</span> Throw (3 ammo)
+                        <span class="key">Num0</span> Ultimate (when full)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game State Display -->
+        <div id="game-message" class="game-message"></div>
+        <div id="training-stats-panel" class="training-stats-panel" style="display: none;"></div>
+        <div id="match-stats" class="match-stats" style="display: none;"></div>
+
+        <!-- In-game Pause Options -->
+        <button id="pause-menu-toggle" class="pause-menu-toggle" onclick="openPauseMenu()">OPTIONS</button>
+        <div id="pause-menu" class="pause-menu" style="display: none;">
+            <div class="pause-menu-content">
+                <h2>GAME OPTIONS</h2>
+                <button class="start-btn" onclick="resumeGameFromMenu()">RESUME</button>
+                <button class="start-btn" onclick="resetGame()">RESTART ROUND</button>
+                <button class="start-btn" onclick="openSettingsMenu(true)">SETTING</button>
+                <button class="start-btn" onclick="quitGameToMenu()">QUIT GAME</button>
+            </div>
+        </div>
+        
+        <!-- Game Over Buttons -->
+        <div id="game-over-buttons" class="game-over-buttons" style="display: none;">
+            <button class="game-over-btn" onclick="resetGame()">RESTART</button>
+            <button class="game-over-btn" onclick="backToMenu()">BACK TO MENU</button>
+        </div>
+    </div>
+
+    <script src="scripts/audioManager.js"></script>
+    <script src="scripts/combatEntities.js"></script>
+    <script src="scripts/coreMechanics.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

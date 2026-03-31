@@ -1,0 +1,11 @@
+{
+  "name": "ust-fighter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UST Fighter local game package and release tooling",
+  "scripts": {
+    "start": "node scripts/dev-server.js",
+    "test": "node tests/regression.test.js",
+    "build": "node scripts/build-release.js"
+  }
+}
