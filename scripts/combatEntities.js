@@ -128,6 +128,10 @@ class UltimateEffect {
         const progress = this.frame / this.maxFrames;
         const alpha = 1 - progress;
 
+        if (this.drawSvgVariant(alpha, progress)) {
+            return;
+        }
+
         if (this.variant === 'meteor') {
             this.drawMeteor(alpha, progress);
             return;
@@ -199,6 +203,58 @@ class UltimateEffect {
         }
 
         this.drawDefault(alpha, progress);
+    }
+
+    drawSvgVariant(alpha, progress) {
+        const variant = String(this.variant || '').trim();
+        if (!variant || variant === 'default') return false;
+        if (typeof images === 'undefined' || !images.effects) return false;
+
+        const primary = {
+            'wind-domain': 'wind_domain',
+            'poison-swamp': 'poison_swamp',
+            'phantom-clone': 'phantom_clone',
+            'missile-barrage': 'ultimate_burst',
+            'heart-heal': 'heal_heart',
+            'blood-sacrifice': 'explosion_wave',
+            'absolute-zero': 'freeze_overlay',
+            'jackpot': 'jackpot_flash',
+            'iron-wall': 'invincible_aura'
+        }[variant];
+
+        const secondary = {
+            'missile-barrage': 'missile_explosion',
+            'heart-heal': 'shield_buff',
+            'blood-sacrifice': 'blood_lifesteal',
+            'absolute-zero': 'explosion_wave',
+            'jackpot': 'dice_roll',
+            'iron-wall': 'shield_buff'
+        }[variant];
+
+        const keys = [];
+        if (primary) keys.push(primary);
+        if (secondary) keys.push(secondary);
+        if (keys.length === 0) return false;
+
+        let drew = false;
+        const baseSize = 70 + this.radius * 3.1;
+        for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
+            const img = images.effects[key];
+            if (!img || !img.complete) continue;
+
+            const size = baseSize * (i === 0 ? 1 : 0.75);
+            const a = Math.max(0, Math.min(1, alpha * (i === 0 ? 0.95 : 0.7)));
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = ctx.globalAlpha * a;
+            ctx.translate(this.x, this.y);
+            ctx.rotate(progress * (i === 0 ? 0.5 : -0.35));
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+            ctx.restore();
+            drew = true;
+        }
+        return drew;
     }
 
     drawDefault(alpha, progress) {
@@ -491,13 +547,18 @@ class Projectile {
         this.damage = damage;
         this.ownerIsPlayer1 = ownerIsPlayer1;
         this.ammoImage = ammoImage;
+        // radius affects collision; keep it conservative.
         this.radius = options?.radius ?? 20;
+        // drawRadius is purely visual. Default to ~fighter head radius (45) so ammo is "head-sized".
+        this.drawRadius = options?.drawRadius ?? 45;
         this.active = true;
-        this.rotationAngle = 0;
 
         this.homingTarget = options?.homingTarget ?? null;
         this.homingStrength = options?.homingStrength ?? 0;
         this.maxSpeed = options?.maxSpeed ?? (10 * speedMultiplier);
+
+        this.vfxTrailKey = options?.vfxTrailKey ?? null;
+        this.isMissile = !!options?.isMissile;
     }
 
     update() {
@@ -519,7 +580,6 @@ class Projectile {
 
         this.x += this.velocityX;
         this.y += this.velocityY;
-        this.rotationAngle += 0.2;
 
         if (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50) {
             this.active = false;
@@ -527,14 +587,36 @@ class Projectile {
     }
 
     draw() {
+        // Optional SVG trail (e.g. missiles)
+        if (this.vfxTrailKey && typeof images !== 'undefined' && images.effects) {
+            const trailImg = images.effects[this.vfxTrailKey];
+            if (trailImg && trailImg.complete) {
+                const speed = Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY) || 1;
+                const size = Math.max(36, this.radius * 2.6);
+                const angle = Math.atan2(this.velocityY, this.velocityX);
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = 0.55;
+                ctx.translate(this.x - (this.velocityX / speed) * 14, this.y - (this.velocityY / speed) * 14);
+                ctx.rotate(angle);
+                ctx.drawImage(trailImg, -size * 0.7, -size / 2, size, size);
+                ctx.restore();
+            }
+        }
+
         ctx.save();
         ctx.translate(this.x, this.y);
-        ctx.rotate(this.rotationAngle);
+
+        // Orient to travel direction (no spinning).
+        const travelAngle = Math.atan2(this.velocityY, this.velocityX);
+        if (Number.isFinite(travelAngle)) {
+            ctx.rotate(travelAngle);
+        }
 
         const ammoImg = images.ammos[this.ammoImage];
         if (ammoImg && ammoImg.complete) {
-            const size = this.radius * 2;
-            ctx.drawImage(ammoImg, -this.radius, -this.radius, size, size);
+            const size = this.drawRadius * 2;
+            ctx.drawImage(ammoImg, -this.drawRadius, -this.drawRadius, size, size);
         } else {
             ctx.strokeStyle = '#ff5722';
             ctx.fillStyle = '#ff9800';
@@ -589,4 +671,49 @@ class Projectile {
 window.HitEffect = HitEffect;
 window.ParryEffect = ParryEffect;
 window.UltimateEffect = UltimateEffect;
+
+class SpriteEffect {
+    constructor(x, y, effectKey, options = null) {
+        this.x = x;
+        this.y = y;
+        this.effectKey = effectKey;
+        this.frame = 0;
+        this.maxFrames = options?.maxFrames ?? 18;
+        this.baseSize = options?.baseSize ?? 78;
+        this.composite = options?.composite ?? 'lighter';
+        this.rotation = options?.rotation ?? 0;
+        this.rotationSpeed = options?.rotationSpeed ?? 0.12;
+        this.grow = options?.grow ?? 2.6;
+        this.alpha = options?.alpha ?? 0.9;
+    }
+
+    update() {
+        this.frame++;
+        this.rotation += this.rotationSpeed;
+    }
+
+    draw() {
+        if (typeof images === 'undefined' || !images.effects) return;
+        const img = images.effects[this.effectKey];
+        if (!img || !img.complete) return;
+
+        const progress = this.frame / this.maxFrames;
+        const a = Math.max(0, Math.min(1, this.alpha * (1 - progress)));
+        const size = Math.max(8, this.baseSize + this.grow * this.frame);
+
+        ctx.save();
+        ctx.globalCompositeOperation = this.composite;
+        ctx.globalAlpha = ctx.globalAlpha * a;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        ctx.restore();
+    }
+
+    isFinished() {
+        return this.frame >= this.maxFrames;
+    }
+}
+
+window.SpriteEffect = SpriteEffect;
 window.Projectile = Projectile;

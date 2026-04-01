@@ -31,11 +31,33 @@ function lerp(current, target, alpha) {
     return current + (target - current) * alpha;
 }
 
+function drawEffectSprite(effectKey, x, y, size, options = {}) {
+    const img = images.effects?.[effectKey];
+    if (!img || !img.complete) return false;
+
+    const s = Math.max(1, Number(size || 0));
+    const alpha = clamp(typeof options.alpha === 'number' ? options.alpha : 1, 0, 1);
+    const rotation = Number(options.rotation || 0);
+    const composite = options.composite || null;
+    const flipX = !!options.flipX;
+
+    ctx.save();
+    if (composite) ctx.globalCompositeOperation = composite;
+    ctx.globalAlpha = ctx.globalAlpha * alpha;
+    ctx.translate(x, y);
+    if (flipX) ctx.scale(-1, 1);
+    if (rotation) ctx.rotate(rotation);
+    ctx.drawImage(img, -s / 2, -s / 2, s, s);
+    ctx.restore();
+    return true;
+}
+
 // Image Assets
 const images = {
     backgrounds: {},
     characters: {},
-    ammos: {}
+    ammos: {},
+    effects: {}
 };
 
 // Keep this list in sync with the character PNGs in assets/characters/
@@ -53,6 +75,35 @@ const CHARACTER_ASSET_KEYS = [
     'pearl',
     'raymond',
     'ziyi'
+];
+
+// Keep this list in sync with assets/effects/*.svg
+const EFFECT_SVG_KEYS = [
+    'wind_domain',
+    'poison_swamp',
+    'phantom_clone',
+    'poison_aura',
+    'freeze_overlay',
+    'invincible_aura',
+    'super_armor_glint',
+    'qi_charge',
+    'mimic_mark',
+    'crit_flash',
+    'jackpot_flash',
+    'dice_roll',
+    'heal_heart',
+    'blood_lifesteal',
+    'missile_trail',
+    'missile_explosion',
+    'starfall_telegraph',
+    'explosion_wave',
+    'guard_break',
+    'parry_spark',
+    'hit_spark',
+    'counter_crit',
+    'slow_debuff',
+    'shield_buff',
+    'ultimate_burst'
 ];
 
 // Load images
@@ -78,17 +129,19 @@ function loadImages() {
     });
     
     // Load ammos
-    images.ammos.desmond = new Image();
-    images.ammos.desmond.src = 'assets/ammos/desmondAmmo.png';
-    
-    images.ammos.gibson = new Image();
-    images.ammos.gibson.src = 'assets/ammos/gibsonAmmo.png';
-    
-    images.ammos.andrew = new Image();
-    images.ammos.andrew.src = 'assets/ammos/andrewAmmo.png';
-    
-    images.ammos.dyy = new Image();
-    images.ammos.dyy.src = 'assets/ammos/dyyAmmo.png';
+    // Note: ammo files are currently named "*Ammo.PNG" (uppercase extension).
+    CHARACTER_ASSET_KEYS.forEach((characterKey) => {
+        const ammoImage = new Image();
+        ammoImage.src = `assets/ammos/${characterKey}Ammo.PNG`;
+        images.ammos[characterKey] = ammoImage;
+    });
+
+    // Load SVG effects (canvas drawImage supports SVG in modern browsers)
+    EFFECT_SVG_KEYS.forEach((effectKey) => {
+        const effectImage = new Image();
+        effectImage.src = `assets/effects/${effectKey}.svg`;
+        images.effects[effectKey] = effectImage;
+    });
 }
 
 loadImages();
@@ -1955,7 +2008,9 @@ class Fighter {
                 {
                     homingTarget: target,
                     homingStrength: ultimateProfile.homingStrength ?? 0.08,
-                    radius: 16
+                    radius: 16,
+                    isMissile: true,
+                    vfxTrailKey: 'missile_trail'
                 }
             );
             pushCapped(projectiles, missile, 60);
@@ -2366,6 +2421,12 @@ class Fighter {
         const effectX = this.x + (this.facingRight ? 24 : -24);
         const effectY = this.y - this.bodyHeight - this.headRadius * 0.8;
         pushCapped(hitEffects, new ParryEffect(effectX, effectY), MAX_HIT_EFFECTS);
+        if (window.SpriteEffect) {
+            pushCapped(hitEffects, new window.SpriteEffect(effectX, effectY, 'parry_spark', { baseSize: 120, maxFrames: 18, grow: 3.8, alpha: 0.95 }), MAX_HIT_EFFECTS);
+            if (this.qiCharged) {
+                pushCapped(hitEffects, new window.SpriteEffect(effectX, effectY - 18, 'qi_charge', { baseSize: 110, maxFrames: 20, grow: 3.2, alpha: 0.65 }), MAX_HIT_EFFECTS);
+            }
+        }
     }
     
     takeDamage(damage, attackerIsPlayer1, attackType = 'normal', attackData = null) {
@@ -2713,6 +2774,74 @@ class Fighter {
             this.drawParryAura(headX, headY, posedBodyBottomY);
         } else if (this.isBlocking) {
             this.drawBlockShield(headX, headY, posedBodyBottomY);
+        }
+
+        // Status/buff overlays (SVG)
+        const overlayCenterX = baseX;
+        const overlayCenterY = (headY + posedBodyBottomY) * 0.5;
+        const bodySpan = Math.max(80, posedBodyBottomY - headY);
+
+        if (this.poisonFramesRemaining > 0) {
+            drawEffectSprite('poison_aura', overlayCenterX, overlayCenterY, bodySpan * 1.25, {
+                alpha: clamp(0.35 + 0.25 * Math.sin(Date.now() * 0.01), 0.15, 0.7),
+                composite: 'lighter'
+            });
+        }
+
+        if (this.frozenFrames > 0) {
+            drawEffectSprite('freeze_overlay', overlayCenterX, overlayCenterY, bodySpan * 1.22, {
+                alpha: 0.65,
+                composite: 'source-over'
+            });
+        }
+
+        if (this.damageImmuneFrames > 0) {
+            drawEffectSprite('invincible_aura', overlayCenterX, overlayCenterY, bodySpan * 1.35, {
+                alpha: 0.55,
+                composite: 'lighter'
+            });
+        }
+
+        if (this.damageReductionFrames > 0) {
+            drawEffectSprite('shield_buff', overlayCenterX, overlayCenterY, bodySpan * 1.15, {
+                alpha: 0.55,
+                composite: 'lighter'
+            });
+        }
+
+        if (this.moveSlowStacks.length > 0) {
+            drawEffectSprite('slow_debuff', overlayCenterX, overlayCenterY, bodySpan * 1.1, {
+                alpha: 0.45,
+                composite: 'source-over'
+            });
+        }
+
+        if (this.superArmor) {
+            drawEffectSprite('super_armor_glint', overlayCenterX, overlayCenterY - bodySpan * 0.18, bodySpan * 0.9, {
+                alpha: clamp(0.18 + 0.12 * Math.sin(Date.now() * 0.012), 0.08, 0.35),
+                composite: 'lighter'
+            });
+        }
+
+        if (this.qiCharged) {
+            drawEffectSprite('qi_charge', overlayCenterX, overlayCenterY - bodySpan * 0.1, bodySpan * 0.95, {
+                alpha: 0.6,
+                composite: 'lighter'
+            });
+        }
+
+        if (this.phantomMimicFrames > 0) {
+            drawEffectSprite('mimic_mark', overlayCenterX, overlayCenterY - bodySpan * 0.28, bodySpan * 0.62, {
+                alpha: 0.65,
+                composite: 'lighter'
+            });
+        }
+
+        if (this.counterCritWindowFrames > 0) {
+            drawEffectSprite('counter_crit', overlayCenterX, overlayCenterY - bodySpan * 0.28, bodySpan * 0.62, {
+                alpha: 0.6,
+                composite: 'lighter'
+            });
         }
         
         ctx.restore();
@@ -3627,6 +3756,13 @@ function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 24, amount, 'hit'), MAX_DAMAGE_NUMBERS);
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 48, 0, 'guardBreak'), MAX_DAMAGE_NUMBERS);
         pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
+        if (window.SpriteEffect) {
+            pushCapped(
+                hitEffects,
+                new window.SpriteEffect(hitX, hitY, 'guard_break', { baseSize: 110, maxFrames: 20, grow: 3.4, alpha: 0.95 }),
+                MAX_HIT_EFFECTS
+            );
+        }
         gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(2, Math.floor(HITSTOP_FRAMES_HEAVY * perfScale)));
         gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(4, Math.floor(12 * perfScale)));
         gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 7 * perfScale);
@@ -3644,6 +3780,25 @@ function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
     audioManager.playHit(isHeavy ? 1.45 : 1);
     pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 16, amount, 'hit'), MAX_DAMAGE_NUMBERS);
     pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
+    if (window.SpriteEffect) {
+        pushCapped(
+            hitEffects,
+            new window.SpriteEffect(hitX, hitY, 'hit_spark', {
+                baseSize: isHeavy ? 130 : 95,
+                maxFrames: isHeavy ? 22 : 16,
+                grow: isHeavy ? 4.2 : 3.2,
+                alpha: 0.9
+            }),
+            MAX_HIT_EFFECTS
+        );
+        if (baseAttackType === 'ultimate' || baseAttackType === 'freefall') {
+            pushCapped(
+                hitEffects,
+                new window.SpriteEffect(hitX, hitY, 'ultimate_burst', { baseSize: 150, maxFrames: 24, grow: 4.8, alpha: 0.75 }),
+                MAX_HIT_EFFECTS
+            );
+        }
+    }
     gameFrameFx.hitstopFrames = Math.max(
         gameFrameFx.hitstopFrames,
         Math.max(1, Math.floor(hitstopFrames * perfScale))
@@ -3687,6 +3842,9 @@ function resolveFighterHit(attacker, defender) {
         }
         if (outgoing.consumeCounterCrit && (outcome.result === 'hit' || outcome.result === 'guardBreak')) {
             attacker.counterCritWindowFrames = 0;
+            if (window.SpriteEffect) {
+                pushCapped(hitEffects, new window.SpriteEffect(outcome.hitX ?? defender.x, outcome.hitY ?? (defender.y - defender.bodyHeight), 'crit_flash', { baseSize: 135, maxFrames: 18, grow: 4.2, alpha: 0.85 }), MAX_HIT_EFFECTS);
+            }
         }
 
         if (mimicBonus > 0 && (outcome.result === 'hit' || outcome.result === 'guardBreak')) {
@@ -3695,19 +3853,34 @@ function resolveFighterHit(attacker, defender) {
         }
 
         if (outcome.damage > 0) {
+            // Random damage roll feedback (Dekai)
+            const usesRandom = attacker.randomDamageMin !== 1 || attacker.randomDamageMax !== 1;
+            if (usesRandom && window.SpriteEffect && (outcome.result === 'hit' || outcome.result === 'guardBreak')) {
+                pushCapped(hitEffects, new window.SpriteEffect(attacker.x, attacker.y - attacker.bodyHeight - attacker.headRadius * 1.4, 'dice_roll', { baseSize: 105, maxFrames: 22, grow: 2.2, alpha: 0.75 }), MAX_HIT_EFFECTS);
+            }
+
             // Lifesteal
             if (attacker.lifestealPercent > 0) {
                 attacker.heal(outcome.damage * attacker.lifestealPercent);
+                if (window.SpriteEffect) {
+                    pushCapped(hitEffects, new window.SpriteEffect(attacker.x, attacker.y - attacker.bodyHeight - attacker.headRadius * 1.2, 'blood_lifesteal', { baseSize: 115, maxFrames: 22, grow: 2.8, alpha: 0.75 }), MAX_HIT_EFFECTS);
+                }
             }
 
             // On-hit poison (Cecia)
             if (attacker.poisonOnHitPercentOfHitDamage > 0 && attacker.poisonOnHitDurationFrames > 0) {
                 defender.applyPoison(outcome.damage * attacker.poisonOnHitPercentOfHitDamage, attacker.poisonOnHitDurationFrames);
+                if (window.SpriteEffect) {
+                    pushCapped(hitEffects, new window.SpriteEffect(defender.x, defender.y - defender.bodyHeight - defender.headRadius * 1.2, 'poison_aura', { baseSize: 110, maxFrames: 18, grow: 2.4, alpha: 0.55 }), MAX_HIT_EFFECTS);
+                }
             }
 
             // On-hit slow (Pearl)
             if (attacker.slowOnHitPercent > 0 && attacker.slowOnHitFrames > 0) {
                 defender.addMoveSlow(attacker.slowOnHitPercent, attacker.slowOnHitFrames, attacker.slowMaxStacks || 3);
+                if (window.SpriteEffect) {
+                    pushCapped(hitEffects, new window.SpriteEffect(defender.x, defender.y - defender.bodyHeight - defender.headRadius * 1.2, 'slow_debuff', { baseSize: 105, maxFrames: 18, grow: 2.2, alpha: 0.55, composite: 'source-over' }), MAX_HIT_EFFECTS);
+                }
             }
         }
 
@@ -4699,6 +4872,11 @@ function drawUltimateHazards() {
         if (hazard.delayFrames > 0) {
             if (hazard.kind === 'starfall') {
                 const telegraphAlpha = Math.min(0.8, 0.2 + (1 - (hazard.delayFrames / 16)) * 0.5);
+                // Prefer SVG telegraph if loaded.
+                const telegraphSize = Math.max(40, (hazard.radius ?? 54) * 1.3);
+                if (drawEffectSprite('starfall_telegraph', hazard.x, hazard.y, telegraphSize, { alpha: telegraphAlpha, composite: 'lighter' })) {
+                    continue;
+                }
                 ctx.strokeStyle = `rgba(255, 240, 120, ${telegraphAlpha})`;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
@@ -4721,6 +4899,11 @@ function drawUltimateHazards() {
         }
 
         if (hazard.kind === 'aura' || hazard.kind === 'windDomain' || hazard.kind === 'poisonSwamp') {
+            const key = hazard.kind === 'poisonSwamp' ? 'poison_swamp' : (hazard.kind === 'windDomain' ? 'wind_domain' : null);
+            const auraSize = Math.max(60, (hazard.radius ?? 120) * 2.05);
+            if (key && drawEffectSprite(key, hazard.x, hazard.y, auraSize, { alpha: clamp(0.35 + 0.45 * lifeRatio, 0, 1), composite: 'lighter' })) {
+                continue;
+            }
             const inner = hazard.kind === 'poisonSwamp' ? '150, 255, 120' : '160, 220, 255';
             const outer = hazard.kind === 'poisonSwamp' ? '40, 170, 80' : '80, 160, 255';
             const gradient = ctx.createRadialGradient(hazard.x, hazard.y, 2, hazard.x, hazard.y, hazard.radius);
@@ -4743,6 +4926,10 @@ function drawUltimateHazards() {
 
         if (hazard.kind === 'phantomClone') {
             const r = hazard.radius ?? 54;
+            const cloneSize = Math.max(50, r * 1.8);
+            if (drawEffectSprite('phantom_clone', hazard.x, hazard.y, cloneSize, { alpha: clamp(0.35 + 0.45 * lifeRatio, 0, 1), composite: 'lighter' })) {
+                continue;
+            }
             ctx.fillStyle = `rgba(235, 235, 255, ${0.16 + 0.22 * lifeRatio})`;
             ctx.beginPath();
             ctx.arc(hazard.x, hazard.y, r * 0.6, 0, Math.PI * 2);
@@ -4754,6 +4941,21 @@ function drawUltimateHazards() {
             ctx.arc(hazard.x, hazard.y, r * 0.75, 0, Math.PI * 2);
             ctx.stroke();
             continue;
+        }
+
+        // Prefer SVG for explosion-like hazards.
+        if (hazard.kind === 'explosionWave') {
+            const size = Math.max(70, (hazard.radius ?? 86) * 2.0);
+            if (drawEffectSprite('explosion_wave', hazard.x, hazard.y, size, { alpha: clamp(0.4 + 0.5 * lifeRatio, 0, 1), composite: 'lighter' })) {
+                continue;
+            }
+        }
+
+        if (hazard.kind === 'starfall') {
+            const size = Math.max(70, (hazard.radius ?? 54) * 1.9);
+            if (drawEffectSprite('explosion_wave', hazard.x, hazard.y, size, { alpha: clamp(0.45 + 0.45 * lifeRatio, 0, 1), composite: 'lighter' })) {
+                continue;
+            }
         }
 
         const gradient = ctx.createRadialGradient(hazard.x, hazard.y, 2, hazard.x, hazard.y, hazard.radius);
@@ -4784,6 +4986,9 @@ function checkProjectileCollisions() {
                 invulnerableOnHit: 8
             });
             triggerCombatFeedback(outcome, attacker, player1, 'projectile');
+            if (projectile.isMissile && window.SpriteEffect) {
+                pushCapped(hitEffects, new window.SpriteEffect(projectile.x, projectile.y, 'missile_explosion', { baseSize: 140, maxFrames: 26, grow: 5.2, alpha: 0.85 }), MAX_HIT_EFFECTS);
+            }
             if (outcome && outcome.result !== 'ignored') {
                 attacker?.gainUltimate(18);
             }
@@ -4802,6 +5007,9 @@ function checkProjectileCollisions() {
                 invulnerableOnHit: 8
             });
             triggerCombatFeedback(outcome, attacker, player2, 'projectile');
+            if (projectile.isMissile && window.SpriteEffect) {
+                pushCapped(hitEffects, new window.SpriteEffect(projectile.x, projectile.y, 'missile_explosion', { baseSize: 140, maxFrames: 26, grow: 5.2, alpha: 0.85 }), MAX_HIT_EFFECTS);
+            }
             if (attacker === player1) {
                 recordTrainingHit(outcome);
             }

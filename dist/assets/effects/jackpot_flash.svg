@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="50%" r="60%">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".9"/>
+      <stop offset=".55" stop-color="#ffd166" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ff6b00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#g)"/>
+  <g fill="#ffffff" opacity=".9">
+    <path d="M64 26l8 20 22 2-18 14 6 22-18-12-18 12 6-22-18-14 22-2z"/>
+  </g>
+  <text x="64" y="88" text-anchor="middle" font-family="Arial" font-size="18" fill="#ffffff" opacity=".85">JACKPOT</text>
+</svg>
