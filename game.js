@@ -135,267 +135,261 @@ let gameSettings = {
 };
 
 const CHARACTER_PROFILES = {
-    andrew: {
-        displayName: 'Andrew',
-        intro: 'Ranged control fighter with enhanced projectile zoning.',
-        perkText: 'Passive: Projectile speed +35%',
-        perk: {
-            projectileSpeedMultiplier: 1.35
-        },
-        ultimate: {
-            name: 'Sky Barrage',
-            effectVariant: 'sky',
-            type: 'projectileBarrage',
-            projectileCount: 3,
-            projectileDamage: 7,
-            projectileSpeedMultiplier: 1.6,
-            recoveryFrames: 24
-        }
-    },
-    cecia: {
-        displayName: 'Cecia',
-        intro: 'Lightning rushdown specialist with precise airborne pressure.',
-        perkText: 'Passive: Dash speed +22%',
-        perk: {
-            dashSpeedMultiplier: 1.22
-        },
-        ultimate: {
-            name: 'Gyro Drive Smasher',
-            effectVariant: 'cammy-gyro',
-            type: 'aerialRush',
-            damage: 29,
-            range: 130,
-            startupFrames: 4,
-            activeFrames: 20,
-            recoveryFrames: 8,
-            hitStunFrames: 28,
-            knockbackX: 15,
-            launchY: -10,
-            invulnerableOnHit: 16,
-            rushSpeed: 18,
-            jumpBoost: 11
-        }
-    },
-    charles: {
-        displayName: 'Charles',
-        intro: 'Balanced striker focused on clean confirms into explosive finishers.',
-        perkText: 'Passive: Ultimate startup slightly faster',
-        perk: {
-            ultimateGainMultiplier: 1.05
-        },
-        ultimate: {
-            name: 'Explosive Uppercut',
-            effectVariant: 'explosive-uppercut',
-            type: 'melee',
-            damage: 30,
-            range: 90,
-            startupFrames: 5,
-            activeFrames: 14,
-            recoveryFrames: 8,
-            hitStunFrames: 26,
-            knockbackX: 16,
-            launchY: -12,
-            invulnerableOnHit: 16
-        }
-    },
-    cindy: {
-        displayName: 'Cindy',
-        intro: 'Chaotic pressure fighter with deceptive speed and rhythm breaks.',
-        perkText: 'Passive: Ultimate gain +25%',
-        perk: {
-            ultimateGainMultiplier: 1.25
-        },
-        ultimate: {
-            name: 'Chaos Engine',
-            effectVariant: 'chaos-engine',
-            type: 'starfall',
-            damage: 10,
-            starCount: 5,
-            spread: 190,
-            radius: 56,
-            startDelayFrames: 10,
-            delayStepFrames: 4,
-            recoveryFrames: 26
-        }
-    },
-    dekai: {
-        displayName: 'Dekai',
-        intro: 'Massive grappler who dominates with impact-heavy throws and slams.',
-        perkText: 'Passive: Better guard break pressure',
-        perk: {
-            blockDamageReduction: 0.84,
-            blockDepletionRate: 1.65
-        },
-        ultimate: {
-            name: 'Gigas Breaker',
-            effectVariant: 'hugo-suplex',
-            type: 'explosionWave',
-            damage: 16,
-            explosionCount: 3,
-            radius: 92,
-            delayStepFrames: 5,
-            recoveryFrames: 24,
-            forceGuardBreak: true
-        }
-    },
     desmond: {
         displayName: 'Desmond',
-        intro: 'Rushdown brawler who overwhelms with movement pressure.',
-        perkText: 'Passive: Dash speed +25%',
+        intro: 'A hot-blooded all-round brawler with textbook fundamentals—best at breaking through head-on.',
+        perkText: 'Passive [Fighting Spirit]: Base attack, defense, and max HP are 5% higher than other fighters.',
         perk: {
-            dashSpeedMultiplier: 1.25
+            damageMultiplier: 1.05,
+            defenseMultiplier: 1.05,
+            maxHealthMultiplier: 1.05
         },
         ultimate: {
-            name: 'Meteor Rush',
-            effectVariant: 'meteor',
-            type: 'melee',
-            damage: 18,
-            range: 95,
-            startupFrames: 6,
+            name: 'True Shoryuken',
+            effectVariant: 'ryu-metsu',
+            type: 'aerialRush',
+            damage: 34,
+            range: 120,
+            startupFrames: 3,
             activeFrames: 16,
-            recoveryFrames: 6,
-            hitStunFrames: 24,
-            knockbackX: 16,
-            launchY: -7,
-            invulnerableOnHit: 14
+            recoveryFrames: 12,
+            hitStunFrames: 28,
+            knockbackX: 18,
+            launchY: -14,
+            invulnerableOnHit: 18,
+            rushSpeed: 18,
+            jumpBoost: 12
         }
     },
-    dyy: {
-        displayName: 'DYY',
-        intro: 'Momentum fighter who builds meter quickly for big swings.',
-        perkText: 'Passive: Ultimate gain +20%',
+    andrew: {
+        displayName: 'Andrew',
+        intro: 'A calm tactician who disrupts defenses by controlling combo rhythm.',
+        perkText: 'Passive [Deadly Rhythm]: Landing two consecutive basic attacks on the same target immediately knocks them down and extends knockdown duration.',
         perk: {
-            ultimateGainMultiplier: 1.2
+            deadlyRhythmHits: 2,
+            deadlyRhythmExtraKnockdownFrames: 36
         },
         ultimate: {
-            name: 'Vortex Slam',
-            effectVariant: 'vortex',
-            type: 'melee',
-            damage: 24,
-            range: 72,
-            startupFrames: 5,
-            activeFrames: 18,
-            recoveryFrames: 10,
-            hitStunFrames: 30,
-            knockbackX: 14,
-            launchY: -10,
-            invulnerableOnHit: 18
+            name: 'Beam Storm',
+            effectVariant: 'gouken-ki',
+            type: 'deathRay',
+            damage: 14,
+            beamLength: 380,
+            beamWidth: 66,
+            beamTicks: 4,
+            tickIntervalFrames: 5,
+            startupFrames: 6,
+            recoveryFrames: 18,
+            followOwner: true,
+            ownerAdvanceSpeed: 4
         }
     },
     gibson: {
         displayName: 'Gibson',
-        intro: 'Defensive specialist with brutal punish potential.',
-        perkText: 'Passive: Stronger block and slower guard stamina drain',
+        intro: 'A nimble ninja who strikes and vanishes like the wind, specializing in disruption.',
+        perkText: 'Passive [Gale Step]: Movement speed is 20% higher than other fighters.',
         perk: {
-            blockDamageReduction: 0.82,
-            blockDepletionRate: 1.6
+            moveSpeedMultiplier: 1.2
         },
         ultimate: {
-            name: 'Aegis Breaker',
-            effectVariant: 'aegis',
-            type: 'melee',
-            damage: 21,
-            range: 78,
-            startupFrames: 10,
-            activeFrames: 12,
-            recoveryFrames: 10,
-            hitStunFrames: 30,
-            knockbackX: 12,
-            launchY: -5,
-            invulnerableOnHit: 16,
-            breakGuardOnBlock: true,
-            forceGuardBreak: true
+            name: 'Wind Domain',
+            effectVariant: 'wind-domain',
+            type: 'aura',
+            kind: 'windDomain',
+            durationFrames: 300,
+            radius: 120,
+            tickIntervalFrames: 6,
+            damagePerTick: 1.4,
+            applySlowPercent: 0.35,
+            applySlowFrames: 24
         }
     },
     kenneth: {
         displayName: 'Kenneth',
-        intro: 'Aggressive fire-kick fighter with volatile corner carry.',
-        perkText: 'Passive: Dash speed +18%, ultimate gain +8%',
+        intro: 'A genius inventor who suppresses opponents with gadgets and ranged tools.',
+        perkText: 'Passive [Arsenal]: Throw ammo increased to 5. Thrown projectiles fly faster and deal more damage.',
         perk: {
-            dashSpeedMultiplier: 1.18,
-            ultimateGainMultiplier: 1.08
+            maxThrowAmmo: 5,
+            projectileSpeedMultiplier: 1.25,
+            throwDamageMultiplier: 1.25
         },
         ultimate: {
-            name: 'Inferno Uppercut',
-            effectVariant: 'inferno-uppercut',
-            type: 'aerialRush',
-            damage: 31,
-            range: 120,
-            startupFrames: 4,
-            activeFrames: 16,
-            recoveryFrames: 10,
-            hitStunFrames: 30,
-            knockbackX: 14,
-            launchY: -12,
-            invulnerableOnHit: 17,
-            rushSpeed: 16,
-            jumpBoost: 9
+            name: 'All-Out Barrage',
+            effectVariant: 'missile-barrage',
+            type: 'missileBarrage',
+            missileCount: 5,
+            missileDamage: 6,
+            missileSpeedMultiplier: 1.6,
+            homingStrength: 0.08,
+            recoveryFrames: 26,
+            refreshThrows: true
         }
     },
-    pearl: {
-        displayName: 'Pearl',
-        intro: 'Demonic zoner blending explosive blasts and oppressive spacing.',
-        perkText: 'Passive: Projectile speed +28%, ultimate gain +10%',
+    cecia: {
+        displayName: 'Cecia',
+        intro: 'A mysterious poison adept who excels at wearing enemies down over time.',
+        perkText: 'Passive [Toxic Coating]: Dealing damage applies Poison for 3 seconds, dealing bonus damage equal to 10% of the triggering hit.',
         perk: {
-            projectileSpeedMultiplier: 1.28,
-            ultimateGainMultiplier: 1.1
+            poisonOnHitPercentOfHitDamage: 0.10,
+            poisonDurationFrames: 180
         },
         ultimate: {
-            name: 'Hellfire Beam',
-            effectVariant: 'hellfire-beam',
-            type: 'deathRay',
-            damage: 11,
-            beamLength: 420,
-            beamWidth: 74,
-            beamTicks: 3,
-            tickIntervalFrames: 5,
-            startupFrames: 8,
-            recoveryFrames: 20,
+            name: 'Toxic Swamp',
+            effectVariant: 'poison-swamp',
+            type: 'aura',
+            kind: 'poisonSwamp',
+            durationFrames: 360,
+            radius: 130,
+            tickIntervalFrames: 6,
+            damagePerTick: 1.2,
             unblockable: true
         }
     },
     raymond: {
         displayName: 'Raymond',
-        intro: 'Stoic master who trades mobility for crushing strike control.',
-        perkText: 'Passive: Block stamina drains slower',
+        intro: 'A steady monk who neutralizes pressure and answers with a lethal burst.',
+        perkText: 'Passive [Qi Guard]: Successfully blocking or parrying charges Qi, making your next attack deal double damage.',
         perk: {
-            blockDepletionRate: 1.55
+            qiGuard: true
         },
         ultimate: {
-            name: 'Zenith Strike',
-            effectVariant: 'zenith-strike',
-            type: 'deathRay',
-            damage: 12,
-            beamLength: 360,
-            beamWidth: 66,
-            beamTicks: 3,
-            tickIntervalFrames: 6,
-            startupFrames: 8,
+            name: 'Explosive Palm',
+            effectVariant: 'gouken-ki',
+            type: 'melee',
+            damage: 22,
+            range: 100,
+            startupFrames: 6,
+            activeFrames: 14,
+            recoveryFrames: 10,
+            hitStunFrames: 24,
+            knockbackX: 14,
+            launchY: -8,
+            invulnerableOnHit: 14,
+            breakGuardOnBlock: true,
+            forceGuardBreak: true
+        }
+    },
+    cindy: {
+        displayName: 'Cindy',
+        intro: 'An energetic cheerleader with exceptional sustain and survival tools.',
+        perkText: 'Passive [Full of Energy]: Regenerate 3% of max HP every 5 seconds.',
+        perk: {
+            regenPercent: 0.03,
+            regenIntervalFrames: 300
+        },
+        ultimate: {
+            name: 'Heart Heal',
+            effectVariant: 'heart-heal',
+            type: 'healBuff',
+            healPercent: 0.20,
+            damageReductionMultiplier: 0.7,
+            buffFrames: 180,
             recoveryFrames: 18
+        }
+    },
+    dyy: {
+        displayName: 'DYY',
+        intro: 'A fallen berserker who trades blood for power.',
+        perkText: 'Passive [Vampiric Blade]: Heal for 12% of the damage you deal.',
+        perk: {
+            lifestealPercent: 0.12
+        },
+        ultimate: {
+            name: 'Blood Sacrifice',
+            effectVariant: 'blood-sacrifice',
+            type: 'bloodSacrifice',
+            selfHpCostPercent: 0.15,
+            explosionDamage: 30,
+            radius: 110,
+            recoveryFrames: 26
+        }
+    },
+    pearl: {
+        displayName: 'Pearl',
+        intro: 'A frost mage specialized in hard crowd control and movement denial.',
+        perkText: 'Passive [Chilling Erosion]: Dealing damage slows the enemy by 10% for 2 seconds (stacks up to 3).',
+        perk: {
+            slowOnHitPercent: 0.10,
+            slowOnHitFrames: 120,
+            slowMaxStacks: 3
+        },
+        ultimate: {
+            name: 'Absolute Zero',
+            effectVariant: 'absolute-zero',
+            type: 'freezeStrike',
+            damage: 18,
+            range: 120,
+            startupFrames: 6,
+            activeFrames: 14,
+            recoveryFrames: 12,
+            hitStunFrames: 18,
+            knockbackX: 10,
+            launchY: -5,
+            invulnerableOnHit: 10,
+            freezeFrames: 90
+        }
+    },
+    dekai: {
+        displayName: 'Dekai',
+        intro: 'A greedy adventurer whose damage output is never predictable.',
+        perkText: 'Passive [Roll the Dice]: Each attack\'s damage randomly varies between 50% and 150%.',
+        perk: {
+            randomDamageMin: 0.5,
+            randomDamageMax: 1.5
+        },
+        ultimate: {
+            name: 'Jackpot Moment',
+            effectVariant: 'jackpot',
+            type: 'jackpot',
+            baseDamage: 22,
+            rollMin: 0.5,
+            rollMax: 2.0,
+            launchThreshold: 1.5,
+            range: 120,
+            startupFrames: 6,
+            activeFrames: 14,
+            recoveryFrames: 12
+        }
+    },
+    charles: {
+        displayName: 'Charles',
+        intro: 'A heavily armored knight with unrivaled defense.',
+        perkText: 'Passive [Heavy Armor]: Immune to hitstun and knockdown (super armor), but moves slower.',
+        perk: {
+            superArmor: true,
+            moveSpeedMultiplier: 0.85
+        },
+        ultimate: {
+            name: 'Iron Wall Stance',
+            effectVariant: 'iron-wall',
+            type: 'ironWall',
+            buffFrames: 240,
+            recoveryFrames: 16
         }
     },
     ziyi: {
         displayName: 'Ziyi',
-        intro: 'Burst assassin with teleport-like pressure and brutal close-range punishes.',
-        perkText: 'Passive: Dash speed +15%, block stamina recovery +15%',
+        intro: 'A mysterious martial artist who excels at mirroring and countering enemy techniques.',
+        perkText: 'Passive [Late-but-First]: If you counterattack within 0.5 seconds after being hit, that counterattack is guaranteed to crit.',
         perk: {
-            dashSpeedMultiplier: 1.15,
-            blockRecoveryRate: 0.58
+            counterCritWindowFrames: 30,
+            counterCritMultiplier: 1.6
         },
         ultimate: {
-            name: 'Shadow Execution',
-            effectVariant: 'shadow-execution',
-            type: 'melee',
-            damage: 33,
-            range: 68,
-            startupFrames: 3,
-            activeFrames: 20,
-            recoveryFrames: 10,
-            hitStunFrames: 32,
-            knockbackX: 10,
+            name: 'Phantom Clone',
+            effectVariant: 'phantom-clone',
+            type: 'phantomClone',
+            damage: 14,
+            range: 120,
+            startupFrames: 4,
+            activeFrames: 18,
+            recoveryFrames: 14,
+            hitStunFrames: 18,
+            knockbackX: 12,
             launchY: -8,
-            invulnerableOnHit: 20,
-            unblockable: true
+            invulnerableOnHit: 12,
+            mimicBonusDamage: 8,
+            missDamage: 4
         }
     }
 };
@@ -626,6 +620,7 @@ function finishPerformanceBenchmark(abortMessage = '') {
 const keys = {};
 const lastKeyTime = {};
 const DOUBLE_TAP_TIME = 300; // milliseconds
+const FRAME_RATE = 60;
 
 function getForwardDirectionBySide(isPlayer1) {
     return isPlayer1 ? 1 : -1;
@@ -705,6 +700,59 @@ class Fighter {
         this.projectileSpeedMultiplier = 1;
         this.ultimateGainMultiplier = 1;
 
+        // Extended perk stats
+        this.baseMoveSpeedMultiplier = 1;
+        this.damageMultiplier = 1;
+        this.defenseMultiplier = 1;
+        this.maxHealthMultiplier = 1;
+        this.throwDamageMultiplier = 1;
+
+        // Passive flags/params
+        this.lifestealPercent = 0;
+        this.poisonOnHitPercentOfHitDamage = 0;
+        this.poisonOnHitDurationFrames = 0;
+        this.slowOnHitPercent = 0;
+        this.slowOnHitFrames = 0;
+        this.slowMaxStacks = 0;
+        this.randomDamageMin = 1;
+        this.randomDamageMax = 1;
+        this.deadlyRhythmHits = 0;
+        this.deadlyRhythmExtraKnockdownFrames = 0;
+        this.qiGuardEnabled = false;
+        this.counterCritWindowMaxFrames = 0;
+        this.counterCritMultiplier = 1;
+        this.superArmor = false;
+        this.regenPercent = 0;
+        this.regenIntervalFrames = 0;
+
+        // Runtime status effects
+        this.poisonFramesRemaining = 0;
+        this.poisonDamagePerFrame = 0;
+        this.poisonNumberFrames = 0;
+        this.poisonNumberAccumulatedDamage = 0;
+        this.moveSlowStacks = [];
+        this.frozenFrames = 0;
+        this.damageImmuneFrames = 0;
+        this.damageReductionFrames = 0;
+        this.damageReductionMultiplier = 1;
+        this.qiCharged = false;
+        this.counterCritWindowFrames = 0;
+        this.regenTickFrames = 0;
+
+        // Combat memory (for mirror skills)
+        this.lastUsedSkill = null;
+        this.deadlyRhythmStreak = 0;
+        this.deadlyRhythmTargetIsPlayer1 = null;
+        this.phantomCloneDidContact = false;
+        this.phantomCloneMirrorsRemaining = 0;
+        this.phantomCloneMirrorFramesRemaining = 0;
+
+        this.phantomMimicBonusDamage = 0;
+        this.phantomMimicFrames = 0;
+
+        this.freezeStrikeArmedFrames = 0;
+        this.freezeStrikeFreezeFrames = 0;
+
         // Attack pacing
         this.attackCooldownFrames = 0;
 
@@ -759,6 +807,29 @@ class Fighter {
         this.projectileSpeedMultiplier = 1;
         this.ultimateGainMultiplier = 1;
 
+        this.baseMoveSpeedMultiplier = 1;
+        this.damageMultiplier = 1;
+        this.defenseMultiplier = 1;
+        this.maxHealthMultiplier = 1;
+        this.throwDamageMultiplier = 1;
+
+        this.lifestealPercent = 0;
+        this.poisonOnHitPercentOfHitDamage = 0;
+        this.poisonOnHitDurationFrames = 0;
+        this.slowOnHitPercent = 0;
+        this.slowOnHitFrames = 0;
+        this.slowMaxStacks = 0;
+        this.randomDamageMin = 1;
+        this.randomDamageMax = 1;
+        this.deadlyRhythmHits = 0;
+        this.deadlyRhythmExtraKnockdownFrames = 0;
+        this.qiGuardEnabled = false;
+        this.counterCritWindowMaxFrames = 0;
+        this.counterCritMultiplier = 1;
+        this.superArmor = false;
+        this.regenPercent = 0;
+        this.regenIntervalFrames = 0;
+
         const perk = profile?.perk || {};
         if (typeof perk.blockDamageReduction === 'number') {
             this.blockDamageReduction = perk.blockDamageReduction;
@@ -778,9 +849,228 @@ class Fighter {
         if (typeof perk.ultimateGainMultiplier === 'number') {
             this.ultimateGainMultiplier = perk.ultimateGainMultiplier;
         }
+
+        if (typeof perk.moveSpeedMultiplier === 'number') {
+            this.baseMoveSpeedMultiplier = perk.moveSpeedMultiplier;
+        }
+        if (typeof perk.damageMultiplier === 'number') {
+            this.damageMultiplier = perk.damageMultiplier;
+        }
+        if (typeof perk.defenseMultiplier === 'number') {
+            this.defenseMultiplier = perk.defenseMultiplier;
+        }
+        if (typeof perk.maxHealthMultiplier === 'number') {
+            this.maxHealthMultiplier = perk.maxHealthMultiplier;
+        }
+        if (typeof perk.throwDamageMultiplier === 'number') {
+            this.throwDamageMultiplier = perk.throwDamageMultiplier;
+        }
+        if (typeof perk.maxThrowAmmo === 'number') {
+            this.maxThrowAmmo = Math.max(1, Math.floor(perk.maxThrowAmmo));
+            this.throwAmmo = this.maxThrowAmmo;
+        }
+        if (typeof perk.lifestealPercent === 'number') {
+            this.lifestealPercent = Math.max(0, perk.lifestealPercent);
+        }
+        if (typeof perk.poisonOnHitPercentOfHitDamage === 'number') {
+            this.poisonOnHitPercentOfHitDamage = Math.max(0, perk.poisonOnHitPercentOfHitDamage);
+            this.poisonOnHitDurationFrames = Math.max(1, Math.floor(perk.poisonDurationFrames ?? (3 * FRAME_RATE)));
+        }
+        if (typeof perk.slowOnHitPercent === 'number') {
+            this.slowOnHitPercent = Math.max(0, perk.slowOnHitPercent);
+            this.slowOnHitFrames = Math.max(1, Math.floor(perk.slowOnHitFrames ?? (2 * FRAME_RATE)));
+            this.slowMaxStacks = Math.max(1, Math.floor(perk.slowMaxStacks ?? 3));
+        }
+        if (typeof perk.randomDamageMin === 'number' && typeof perk.randomDamageMax === 'number') {
+            this.randomDamageMin = Math.max(0.05, perk.randomDamageMin);
+            this.randomDamageMax = Math.max(this.randomDamageMin, perk.randomDamageMax);
+        }
+        if (typeof perk.deadlyRhythmHits === 'number') {
+            this.deadlyRhythmHits = Math.max(0, Math.floor(perk.deadlyRhythmHits));
+        }
+        if (typeof perk.deadlyRhythmExtraKnockdownFrames === 'number') {
+            this.deadlyRhythmExtraKnockdownFrames = Math.max(0, Math.floor(perk.deadlyRhythmExtraKnockdownFrames));
+        }
+        if (perk.qiGuard) {
+            this.qiGuardEnabled = true;
+        }
+        if (typeof perk.counterCritWindowFrames === 'number') {
+            this.counterCritWindowMaxFrames = Math.max(0, Math.floor(perk.counterCritWindowFrames));
+        }
+        if (typeof perk.counterCritMultiplier === 'number') {
+            this.counterCritMultiplier = Math.max(1, perk.counterCritMultiplier);
+        }
+        if (perk.superArmor) {
+            this.superArmor = true;
+        }
+        if (typeof perk.regenPercent === 'number') {
+            this.regenPercent = Math.max(0, perk.regenPercent);
+        }
+        if (typeof perk.regenIntervalFrames === 'number') {
+            this.regenIntervalFrames = Math.max(0, Math.floor(perk.regenIntervalFrames));
+            this.regenTickFrames = this.regenIntervalFrames;
+        }
+
+        // Apply base stat scaling
+        this.maxHealth = Math.round(100 * this.maxHealthMultiplier);
+        this.health = this.maxHealth;
+    }
+
+    getMoveSpeedMultiplier() {
+        const slowPercent = this.moveSlowStacks.reduce((sum, s) => sum + (s?.percent ?? 0), 0);
+        const slowMultiplier = clamp(1 - slowPercent, 0.2, 1);
+        return this.baseMoveSpeedMultiplier * slowMultiplier;
+    }
+
+    addMoveSlow(percent, frames, maxStacks = 3) {
+        const p = clamp(Number(percent || 0), 0, 0.9);
+        const f = Math.max(1, Math.floor(frames || 1));
+        const limit = Math.max(1, Math.floor(maxStacks || 1));
+
+        this.moveSlowStacks.push({ percent: p, framesRemaining: f });
+        while (this.moveSlowStacks.length > limit) {
+            this.moveSlowStacks.shift();
+        }
+    }
+
+    applyPoison(totalDamage, durationFrames) {
+        const frames = Math.max(1, Math.floor(durationFrames || 1));
+        const total = Math.max(0, Number(totalDamage || 0));
+        if (total <= 0) return;
+
+        this.poisonDamagePerFrame += total / frames;
+        this.poisonFramesRemaining = Math.max(this.poisonFramesRemaining, frames);
+    }
+
+    heal(amount) {
+        const a = Math.max(0, Number(amount || 0));
+        if (a <= 0) return;
+        this.health = Math.min(this.maxHealth, this.health + a);
+        const healthBarId = this.controls.isPlayer1 ? 'player1-health' : 'player2-health';
+        const healthBar = document.getElementById(healthBarId);
+        if (healthBar) {
+            const pct = (this.health / this.maxHealth) * 100;
+            healthBar.style.width = pct + '%';
+        }
+    }
+
+    primePhantomMimic(bonusDamage, frames) {
+        const damage = Math.max(0, Number(bonusDamage || 0));
+        const f = Math.max(0, Math.floor(frames || 0));
+        if (damage <= 0 || f <= 0) return;
+        this.phantomMimicBonusDamage = damage;
+        this.phantomMimicFrames = f;
+    }
+
+    computeOutgoingDamageContext(attackType) {
+        let scalar = 1;
+        scalar *= this.damageMultiplier;
+
+        const usesRandom = this.randomDamageMin !== 1 || this.randomDamageMax !== 1;
+        let randomRoll = 1;
+        if (usesRandom) {
+            randomRoll = this.randomDamageMin + Math.random() * (this.randomDamageMax - this.randomDamageMin);
+            scalar *= randomRoll;
+        }
+
+        let consumeQi = false;
+        if (this.qiCharged) {
+            scalar *= 2;
+            consumeQi = true;
+        }
+
+        let consumeCounterCrit = false;
+        if (this.counterCritWindowFrames > 0 && this.counterCritMultiplier > 1) {
+            scalar *= this.counterCritMultiplier;
+            consumeCounterCrit = true;
+        }
+
+        return {
+            scalar,
+            randomRoll,
+            consumeQi,
+            consumeCounterCrit
+        };
     }
     
     update() {
+        // Status timers
+        if (this.frozenFrames > 0) {
+            this.frozenFrames--;
+            // Freeze disables actions and reduces drift
+            this.velocityX *= 0.6;
+        }
+        if (this.damageImmuneFrames > 0) {
+            this.damageImmuneFrames--;
+        }
+        if (this.damageReductionFrames > 0) {
+            this.damageReductionFrames--;
+            if (this.damageReductionFrames <= 0) {
+                this.damageReductionMultiplier = 1;
+            }
+        }
+        if (this.counterCritWindowFrames > 0) {
+            this.counterCritWindowFrames--;
+        }
+
+        if (this.phantomMimicFrames > 0) {
+            this.phantomMimicFrames--;
+            if (this.phantomMimicFrames <= 0) {
+                this.phantomMimicBonusDamage = 0;
+            }
+        }
+
+        if (this.moveSlowStacks.length > 0) {
+            for (let i = this.moveSlowStacks.length - 1; i >= 0; i--) {
+                this.moveSlowStacks[i].framesRemaining--;
+                if (this.moveSlowStacks[i].framesRemaining <= 0) {
+                    this.moveSlowStacks.splice(i, 1);
+                }
+            }
+        }
+
+        // Poison damage over time (unblockable, ticks even during hitstun)
+        if (this.poisonFramesRemaining > 0 && this.poisonDamagePerFrame > 0) {
+            const poisonDamage = this.poisonDamagePerFrame;
+            this.poisonFramesRemaining--;
+            this.health = Math.max(0, this.health - poisonDamage);
+
+            // Show poison damage numbers periodically (avoid 60 numbers/sec spam).
+            this.poisonNumberFrames++;
+            this.poisonNumberAccumulatedDamage += poisonDamage;
+            const showEveryFrames = 12;
+            if (this.poisonNumberFrames >= showEveryFrames || this.poisonFramesRemaining <= 0) {
+                if (this.poisonNumberAccumulatedDamage > 0.01) {
+                    pushCapped(
+                        damageNumbers,
+                        new DamageNumber(this.x, this.y - this.bodyHeight - 18, this.poisonNumberAccumulatedDamage, 'poison'),
+                        MAX_DAMAGE_NUMBERS
+                    );
+                }
+                this.poisonNumberFrames = 0;
+                this.poisonNumberAccumulatedDamage = 0;
+            }
+
+            if (this.poisonFramesRemaining <= 0) {
+                this.poisonDamagePerFrame = 0;
+            }
+            const healthBarId = this.controls.isPlayer1 ? 'player1-health' : 'player2-health';
+            const healthBar = document.getElementById(healthBarId);
+            if (healthBar) {
+                const pct = (this.health / this.maxHealth) * 100;
+                healthBar.style.width = pct + '%';
+            }
+        }
+
+        // Periodic regeneration
+        if (this.regenPercent > 0 && this.regenIntervalFrames > 0) {
+            this.regenTickFrames--;
+            if (this.regenTickFrames <= 0) {
+                this.regenTickFrames = this.regenIntervalFrames;
+                this.heal(this.maxHealth * this.regenPercent);
+            }
+        }
+
         // Update cooldowns
         if (this.dashCooldown > 0) this.dashCooldown--;
         if (this.blockCooldown > 0) this.blockCooldown--;
@@ -866,8 +1156,8 @@ class Fighter {
             this.isHit = false;
         }
         
-        // Handle input if not in hitstun, attacking, or knocked down
-        if (!this.isHit && !this.isAttacking && !this.isKnockedDown && !this.isRecovering) {
+        // Handle input if not in hitstun, attacking, knocked down, or frozen
+        if (this.frozenFrames <= 0 && !this.isHit && !this.isAttacking && !this.isKnockedDown && !this.isRecovering) {
             this.handleInput();
         }
         
@@ -876,6 +1166,12 @@ class Fighter {
             this.attackFrame++;
             const attackTotalFrames = this.currentAttack?.totalFrames ?? this.attackDuration;
             if (this.attackFrame >= attackTotalFrames) {
+                // Handle special end-of-attack behaviors
+                if (this.currentAttack && this.currentAttack.type === 'ultimate-phantom-clone') {
+                    const retreatSpeed = 8;
+                    const direction = this.facingRight ? 1 : -1;
+                    this.velocityX = -direction * retreatSpeed;
+                }
                 this.isAttacking = false;
                 this.currentAttack = null;
                 this.attackFrame = 0;
@@ -966,6 +1262,11 @@ class Fighter {
     handleInput() {
         const c = this.controls;
 
+        if (this.frozenFrames > 0) {
+            this.isBlocking = false;
+            return;
+        }
+
         if (this.isGuardBroken) {
             this.isBlocking = false;
             return;
@@ -1001,7 +1302,7 @@ class Fighter {
         }
         
         // Apply horizontal movement
-        const speed = 1.2;
+        const speed = 1.2 * this.getMoveSpeedMultiplier();
         this.velocityX += moveX * speed;
         
         // Update facing direction based on movement
@@ -1082,6 +1383,8 @@ class Fighter {
     
     checkAttacks() {
         const c = this.controls;
+
+        if (this.frozenFrames > 0) return;
         
         if (this.isAttacking || this.isGuardBroken) return;
         if (this.attackCooldownFrames > 0) return;
@@ -1095,6 +1398,7 @@ class Fighter {
         // Check for ultimate first (highest priority)
         if (keys[c.ultimate]) {
             if (this.ultimate >= this.maxUltimate) {
+                this.lastUsedSkill = 'ultimate';
                 this.performUltimate();
             }
             return;
@@ -1102,11 +1406,14 @@ class Fighter {
         
         // Simple controls: J=Punch, K=Kick, L=Throw
         if (keys[c.punch]) {
+            this.lastUsedSkill = 'punch';
             this.performAttack('punch', 15, 2.8, 25);
         } else if (keys[c.kick]) {
+            this.lastUsedSkill = 'kick';
             this.performAttack('kick', 18, 3.4, 30);
         } else if (keys[c.throw]) {
             if (this.throwAmmo > 0) {
+                this.lastUsedSkill = 'throw';
                 this.performThrow();
                 this.throwAmmo--;
                 this.updateThrowAmmoDisplay();
@@ -1127,7 +1434,7 @@ class Fighter {
             startX, 
             startY, 
             direction, 
-            8, 
+            8 * this.throwDamageMultiplier, 
             this.controls.isPlayer1,
             this.getCharacterAssetKey(),
             this.projectileSpeedMultiplier
@@ -1244,6 +1551,46 @@ class Fighter {
 
         if (ultimate?.type === 'explosionWave') {
             this.performExplosionWaveUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'aura') {
+            this.performAuraUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'missileBarrage') {
+            this.performMissileBarrageUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'healBuff') {
+            this.performHealBuffUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'bloodSacrifice') {
+            this.performBloodSacrificeUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'freezeStrike') {
+            this.performFreezeStrikeUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'jackpot') {
+            this.performJackpotUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'ironWall') {
+            this.performIronWallUltimate(ultimate);
+            return;
+        }
+
+        if (ultimate?.type === 'phantomClone') {
+            this.performPhantomCloneUltimate(ultimate);
             return;
         }
 
@@ -1399,7 +1746,9 @@ class Fighter {
             effectVariant: ultimateProfile.effectVariant,
             unblockable: !!ultimateProfile.unblockable,
             forceGuardBreak: !!ultimateProfile.forceGuardBreak,
-            breakGuardOnBlock: !!ultimateProfile.breakGuardOnBlock
+            breakGuardOnBlock: !!ultimateProfile.breakGuardOnBlock,
+            followOwner: !!ultimateProfile.followOwner,
+            ownerAdvanceSpeed: ultimateProfile.ownerAdvanceSpeed ?? 0
         }, MAX_ULTIMATE_HAZARDS);
 
         const recoveryFrames = ultimateProfile.recoveryFrames ?? 18;
@@ -1534,6 +1883,362 @@ class Fighter {
 
         pushCapped(hitEffects, new UltimateEffect(this.x + direction * 30, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
     }
+
+    performAuraUltimate(ultimateProfile) {
+        const durationFrames = Math.max(30, ultimateProfile.durationFrames ?? 300);
+        const radius = Math.max(40, ultimateProfile.radius ?? 120);
+        const tickIntervalFrames = Math.max(1, ultimateProfile.tickIntervalFrames ?? 6);
+        const damagePerTick = Math.max(0.1, ultimateProfile.damagePerTick ?? 1);
+
+        pushCapped(ultimateHazards, {
+            kind: ultimateProfile.kind || 'aura',
+            ownerIsPlayer1: this.controls.isPlayer1,
+            x: this.x,
+            y: this.y - this.bodyHeight * 0.6,
+            radius,
+            damage: damagePerTick,
+            tickIntervalFrames,
+            tickCooldown: Math.max(0, ultimateProfile.startupFrames ?? 0),
+            activeFrames: durationFrames,
+            effectVariant: ultimateProfile.effectVariant,
+            unblockable: !!ultimateProfile.unblockable,
+            forceGuardBreak: !!ultimateProfile.forceGuardBreak,
+            breakGuardOnBlock: !!ultimateProfile.breakGuardOnBlock,
+            applySlowPercent: ultimateProfile.applySlowPercent,
+            applySlowFrames: ultimateProfile.applySlowFrames
+        }, MAX_ULTIMATE_HAZARDS);
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 22;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-aura',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(18, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performMissileBarrageUltimate(ultimateProfile) {
+        const direction = this.facingRight ? 1 : -1;
+        const target = this.controls.isPlayer1 ? player2 : player1;
+        const count = Math.max(1, ultimateProfile.missileCount ?? 5);
+        const baseY = this.y - this.bodyHeight - this.legLength * 0.6;
+
+        for (let i = 0; i < count; i++) {
+            const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 16;
+            const missile = new Projectile(
+                this.x + direction * 44,
+                baseY + spread,
+                direction,
+                ultimateProfile.missileDamage ?? 6,
+                this.controls.isPlayer1,
+                this.getCharacterAssetKey(),
+                (ultimateProfile.missileSpeedMultiplier ?? 1.2) * this.projectileSpeedMultiplier,
+                {
+                    homingTarget: target,
+                    homingStrength: ultimateProfile.homingStrength ?? 0.08,
+                    radius: 16
+                }
+            );
+            pushCapped(projectiles, missile, 60);
+        }
+
+        if (ultimateProfile.refreshThrows) {
+            this.throwAmmo = this.maxThrowAmmo;
+            this.updateThrowAmmoDisplay();
+        }
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 26;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-missile-barrage',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(20, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x + direction * 40, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performHealBuffUltimate(ultimateProfile) {
+        const healPercent = clamp(Number(ultimateProfile.healPercent ?? 0.2), 0, 1);
+        this.heal(this.maxHealth * healPercent);
+
+        const buffFrames = Math.max(1, ultimateProfile.buffFrames ?? 180);
+        this.damageReductionMultiplier = clamp(Number(ultimateProfile.damageReductionMultiplier ?? 0.7), 0.1, 1);
+        this.damageReductionFrames = Math.max(this.damageReductionFrames, buffFrames);
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 18;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-heal-buff',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(16, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performBloodSacrificeUltimate(ultimateProfile) {
+        const costPercent = clamp(Number(ultimateProfile.selfHpCostPercent ?? 0.15), 0, 0.9);
+        const cost = Math.max(1, this.health * costPercent);
+        this.health = Math.max(1, this.health - cost);
+        const healthBarId = this.controls.isPlayer1 ? 'player1-health' : 'player2-health';
+        const healthBar = document.getElementById(healthBarId);
+        if (healthBar) {
+            healthBar.style.width = ((this.health / this.maxHealth) * 100) + '%';
+        }
+
+        const direction = this.facingRight ? 1 : -1;
+        pushCapped(ultimateHazards, {
+            kind: 'explosionWave',
+            ownerIsPlayer1: this.controls.isPlayer1,
+            x: this.x + direction * 90,
+            y: this.y - this.bodyHeight * 0.6,
+            radius: ultimateProfile.radius ?? 110,
+            damage: ultimateProfile.explosionDamage ?? 30,
+            delayFrames: 2,
+            activeFrames: 18,
+            effectVariant: ultimateProfile.effectVariant,
+            hitConsumed: false
+        }, MAX_ULTIMATE_HAZARDS);
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 26;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-blood-sacrifice',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(22, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x + direction * 40, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performFreezeStrikeUltimate(ultimateProfile) {
+        const startupFrames = ultimateProfile.startupFrames ?? 6;
+        const activeFrames = ultimateProfile.activeFrames ?? 14;
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 12;
+        const totalFrames = startupFrames + activeFrames + recoveryFrames;
+        const direction = this.facingRight ? 1 : -1;
+
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-freeze-strike',
+            damage: ultimateProfile.damage ?? 18,
+            range: ultimateProfile.range ?? 120,
+            active: true,
+            startupFrames,
+            activeFrames,
+            recoveryFrames,
+            totalFrames,
+            activeStartFrame: startupFrames,
+            activeEndFrame: startupFrames + activeFrames,
+            hitStunFrames: ultimateProfile.hitStunFrames ?? 18,
+            knockbackX: (ultimateProfile.knockbackX ?? 10) * direction,
+            launchY: ultimateProfile.launchY ?? -5,
+            invulnerableOnHit: ultimateProfile.invulnerableOnHit ?? 10,
+            freezeFrames: ultimateProfile.freezeFrames ?? 90
+        };
+        this.attackFrame = 0;
+        this.attackDuration = totalFrames;
+        this.attackCooldownFrames = 24;
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x + direction * 30, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performJackpotUltimate(ultimateProfile) {
+        const rollMin = ultimateProfile.rollMin ?? 0.5;
+        const rollMax = ultimateProfile.rollMax ?? 2.0;
+        const roll = rollMin + Math.random() * (rollMax - rollMin);
+        const baseDamage = ultimateProfile.baseDamage ?? 22;
+        const damage = baseDamage * roll;
+        const launchThreshold = ultimateProfile.launchThreshold ?? 1.5;
+
+        const startupFrames = ultimateProfile.startupFrames ?? 6;
+        const activeFrames = ultimateProfile.activeFrames ?? 14;
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 12;
+        const totalFrames = startupFrames + activeFrames + recoveryFrames;
+        const direction = this.facingRight ? 1 : -1;
+
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-jackpot',
+            damage,
+            range: ultimateProfile.range ?? 120,
+            active: true,
+            startupFrames,
+            activeFrames,
+            recoveryFrames,
+            totalFrames,
+            activeStartFrame: startupFrames,
+            activeEndFrame: startupFrames + activeFrames,
+            hitStunFrames: 22,
+            knockbackX: (roll >= launchThreshold ? 16 : 11) * direction,
+            launchY: roll >= launchThreshold ? -10 : -6,
+            invulnerableOnHit: 12,
+            trueDamage: true
+        };
+        this.attackFrame = 0;
+        this.attackDuration = totalFrames;
+        this.attackCooldownFrames = 26;
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x + direction * 30, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performIronWallUltimate(ultimateProfile) {
+        const buffFrames = Math.max(1, ultimateProfile.buffFrames ?? 240);
+        this.damageImmuneFrames = Math.max(this.damageImmuneFrames, buffFrames);
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 16;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-iron-wall',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(14, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performPhantomCloneUltimate(ultimateProfile) {
+        const direction = this.facingRight ? 1 : -1;
+        const activeFrames = Math.max(8, ultimateProfile.activeFrames ?? 18);
+        const speed = Math.max(10, ultimateProfile.cloneSpeed ?? 18);
+
+        pushCapped(ultimateHazards, {
+            kind: 'phantomClone',
+            ownerIsPlayer1: this.controls.isPlayer1,
+            x: this.x + direction * 36,
+            y: this.y - this.bodyHeight - this.legLength * 0.55,
+            radius: 54,
+            direction,
+            speed,
+            activeFrames,
+            damage: ultimateProfile.damage ?? 14,
+            mimicBonusDamage: ultimateProfile.mimicBonusDamage ?? 8,
+            missDamage: ultimateProfile.missDamage ?? 4,
+            effectVariant: ultimateProfile.effectVariant,
+            didContact: false
+        }, MAX_ULTIMATE_HAZARDS);
+
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 14;
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-phantom-clone',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(18, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x + direction * 30, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
     
     updateThrowAmmoDisplay() {
         const ammoId = this.controls.isPlayer1 ? 'p1-throw-ammo' : 'p2-throw-ammo';
@@ -1569,7 +2274,9 @@ class Fighter {
                 invulnerableOnHit: this.currentAttack.invulnerableOnHit,
                 breakGuardOnBlock: this.currentAttack.breakGuardOnBlock,
                 forceGuardBreak: this.currentAttack.forceGuardBreak,
-                unblockable: this.currentAttack.unblockable
+                unblockable: this.currentAttack.unblockable,
+                freezeFrames: this.currentAttack.freezeFrames,
+                trueDamage: this.currentAttack.trueDamage
             };
         }
 
@@ -1590,7 +2297,9 @@ class Fighter {
             invulnerableOnHit: this.currentAttack.invulnerableOnHit,
             breakGuardOnBlock: this.currentAttack.breakGuardOnBlock,
             forceGuardBreak: this.currentAttack.forceGuardBreak,
-            unblockable: this.currentAttack.unblockable
+            unblockable: this.currentAttack.unblockable,
+            freezeFrames: this.currentAttack.freezeFrames,
+            trueDamage: this.currentAttack.trueDamage
         };
     }
 
@@ -1639,6 +2348,10 @@ class Fighter {
         this.blockStamina = Math.min(this.maxBlockStamina, this.blockStamina + 10);
         this.gainUltimate(8);
 
+        if (this.qiGuardEnabled) {
+            this.qiCharged = true;
+        }
+
         const attacker = attackerIsPlayer1 ? player1 : player2;
         if (attacker) {
             attacker.isAttacking = false;
@@ -1656,6 +2369,10 @@ class Fighter {
     }
     
     takeDamage(damage, attackerIsPlayer1, attackType = 'normal', attackData = null) {
+        if (this.damageImmuneFrames > 0) {
+            return { result: 'ignored', damage: 0 };
+        }
+
         if (!this.canBeHitByAttack(attackType)) {
             return { result: 'ignored', damage: 0 };
         }
@@ -1677,16 +2394,28 @@ class Fighter {
             };
         }
 
+        const trueDamage = !!attackData?.trueDamage;
+
+        // Base mitigation: defense + temporary damage reduction buffs.
+        let adjustedDamage = Math.max(0, Number(damage || 0));
+        if (!trueDamage) {
+            const defense = clamp(Number(this.defenseMultiplier || 1), 0.35, 3);
+            adjustedDamage = adjustedDamage / defense;
+        }
+        if (this.damageReductionFrames > 0) {
+            adjustedDamage = adjustedDamage * clamp(Number(this.damageReductionMultiplier || 1), 0.1, 1);
+        }
+
         if (blockedSuccessfully) {
             if (window.GameMechanics?.computeBlockedDamage) {
-                damage = window.GameMechanics.computeBlockedDamage(damage, attackType, this.blockDamageReduction);
+                adjustedDamage = window.GameMechanics.computeBlockedDamage(adjustedDamage, attackType, this.blockDamageReduction);
             } else {
-                const blockedDamage = damage * (1 - this.blockDamageReduction);
+                const blockedDamage = adjustedDamage * (1 - this.blockDamageReduction);
                 const chipRate = attackType === 'ultimate' ? 0.22 : (attackType === 'projectile' ? 0.16 : 0.1);
-                const chipDamage = Math.max(0.2, damage * chipRate);
-                damage = Math.max(blockedDamage, chipDamage);
+                const chipDamage = Math.max(0.2, adjustedDamage * chipRate);
+                adjustedDamage = Math.max(blockedDamage, chipDamage);
             }
-            this.blockStamina = Math.max(0, this.blockStamina - damage * 2.4);
+            this.blockStamina = Math.max(0, this.blockStamina - adjustedDamage * 2.4);
             if (this.blockStamina <= 0) {
                 this.triggerGuardBreak();
             }
@@ -1695,12 +2424,16 @@ class Fighter {
             }
             this.resetCombo(); // Blocking breaks combo
             recordBlock(this.controls.isPlayer1);
+
+            if (this.qiGuardEnabled) {
+                this.qiCharged = true;
+            }
         }
 
-        const finalDamage = damage;
+        const finalDamage = adjustedDamage;
         recordDamage(attackerIsPlayer1, finalDamage);
         
-        this.health -= damage;
+        this.health -= finalDamage;
         if (this.health < 0) this.health = 0;
         
         // Apply hitstun and knockback
@@ -1717,26 +2450,40 @@ class Fighter {
             // Update combo display
             this.updateComboDisplay(attackerIsPlayer1);
             
-            const configuredKnockback = typeof attackData?.knockbackX === 'number'
-                ? attackData.knockbackX
-                : (this.facingRight ? -(5 + (this.comboCount * 2)) : (5 + (this.comboCount * 2)));
+            if (!this.superArmor) {
+                const configuredKnockback = typeof attackData?.knockbackX === 'number'
+                    ? attackData.knockbackX
+                    : (this.facingRight ? -(5 + (this.comboCount * 2)) : (5 + (this.comboCount * 2)));
 
-            this.velocityX = configuredKnockback;
-            if (typeof attackData?.launchY === 'number') {
-                this.velocityY = Math.min(this.velocityY, attackData.launchY);
-            }
+                this.velocityX = configuredKnockback;
+                if (typeof attackData?.launchY === 'number') {
+                    this.velocityY = Math.min(this.velocityY, attackData.launchY);
+                }
 
-            this.invulnerableFrames = Math.max(this.invulnerableFrames, attackData?.invulnerableOnHit ?? 8);
+                this.invulnerableFrames = Math.max(this.invulnerableFrames, attackData?.invulnerableOnHit ?? 8);
 
-            if (attackData?.forceGuardBreak) {
-                this.triggerGuardBreak();
-            }
-            
-            // After 3 hits, knockdown
-            if (this.comboCount >= 3) {
-                this.knockDown();
+                if (attackData?.forceGuardBreak) {
+                    this.triggerGuardBreak();
+                }
+
+                // After 3 hits, knockdown
+                if (this.comboCount >= 3) {
+                    this.knockDown();
+                } else {
+                    this.hitStunFrames = attackData?.hitStunFrames ?? (15 + (this.comboCount * 3));
+                }
             } else {
-                this.hitStunFrames = attackData?.hitStunFrames ?? (15 + (this.comboCount * 3));
+                // Super armor: still takes damage but ignores hitstun/knockdown.
+                this.hitStunFrames = 0;
+                this.invulnerableFrames = Math.max(this.invulnerableFrames, 4);
+            }
+
+            if (typeof attackData?.freezeFrames === 'number' && attackData.freezeFrames > 0) {
+                this.frozenFrames = Math.max(this.frozenFrames, Math.floor(attackData.freezeFrames));
+            }
+
+            if (this.counterCritWindowMaxFrames > 0) {
+                this.counterCritWindowFrames = Math.max(this.counterCritWindowFrames, this.counterCritWindowMaxFrames);
             }
         } else {
             this.invulnerableFrames = Math.max(this.invulnerableFrames, 4);
@@ -1749,7 +2496,9 @@ class Fighter {
         const healthBarId = this.controls.isPlayer1 ? 'player1-health' : 'player2-health';
         const healthBar = document.getElementById(healthBarId);
         const healthPercent = (this.health / this.maxHealth) * 100;
-        healthBar.style.width = healthPercent + '%';
+        if (healthBar) {
+            healthBar.style.width = healthPercent + '%';
+        }
 
         if (this.isGuardBroken) {
             return {
@@ -2629,6 +3378,7 @@ class DamageNumber {
         if (this.kind === 'block') fill = '#9ee8ff';
         if (this.kind === 'parry') fill = '#c6ffe8';
         if (this.kind === 'guardBreak') fill = '#ffcc66';
+        if (this.kind === 'poison') fill = '#9bff6a';
 
         const text = this.kind === 'guardBreak' ? 'GUARD BREAK' : `-${this.amount.toFixed(1)}`;
 
@@ -2915,7 +3665,12 @@ function resolveFighterHit(attacker, defender) {
         x: hitbox.x + hitbox.width * 0.5,
         y: hitbox.y + hitbox.height * 0.5
     };
-    const outcome = defender.takeDamage(hitbox.damage, attacker.controls.isPlayer1, attackType, attackData);
+
+    const outgoing = attacker.computeOutgoingDamageContext(attackType);
+    const isBasicAttack = attackType === 'punch' || attackType === 'kick';
+    const mimicBonus = (isBasicAttack && attacker.phantomMimicFrames > 0) ? attacker.phantomMimicBonusDamage : 0;
+    const scaledDamage = hitbox.damage * outgoing.scalar + mimicBonus;
+    const outcome = defender.takeDamage(scaledDamage, attacker.controls.isPlayer1, attackType, attackData);
     triggerCombatFeedback(outcome, attacker, defender, attackType);
     if (defender === player2 && attacker === player1) {
         recordTrainingHit(outcome);
@@ -2925,6 +3680,56 @@ function resolveFighterHit(attacker, defender) {
         attacker.gainUltimate(10);
         if (attacker.currentAttack) {
             attacker.currentAttack.active = false;
+        }
+
+        if (outgoing.consumeQi) {
+            attacker.qiCharged = false;
+        }
+        if (outgoing.consumeCounterCrit && (outcome.result === 'hit' || outcome.result === 'guardBreak')) {
+            attacker.counterCritWindowFrames = 0;
+        }
+
+        if (mimicBonus > 0 && (outcome.result === 'hit' || outcome.result === 'guardBreak')) {
+            attacker.phantomMimicFrames = 0;
+            attacker.phantomMimicBonusDamage = 0;
+        }
+
+        if (outcome.damage > 0) {
+            // Lifesteal
+            if (attacker.lifestealPercent > 0) {
+                attacker.heal(outcome.damage * attacker.lifestealPercent);
+            }
+
+            // On-hit poison (Cecia)
+            if (attacker.poisonOnHitPercentOfHitDamage > 0 && attacker.poisonOnHitDurationFrames > 0) {
+                defender.applyPoison(outcome.damage * attacker.poisonOnHitPercentOfHitDamage, attacker.poisonOnHitDurationFrames);
+            }
+
+            // On-hit slow (Pearl)
+            if (attacker.slowOnHitPercent > 0 && attacker.slowOnHitFrames > 0) {
+                defender.addMoveSlow(attacker.slowOnHitPercent, attacker.slowOnHitFrames, attacker.slowMaxStacks || 3);
+            }
+        }
+
+        // Deadly Rhythm (Andrew): 2 consecutive basic hits on same target => knockdown + longer knockdown
+        if (attacker.deadlyRhythmHits > 0) {
+            if ((outcome.result === 'hit' || outcome.result === 'guardBreak') && isBasicAttack) {
+                const targetIsPlayer1 = defender.controls.isPlayer1;
+                if (attacker.deadlyRhythmTargetIsPlayer1 === targetIsPlayer1) {
+                    attacker.deadlyRhythmStreak += 1;
+                } else {
+                    attacker.deadlyRhythmTargetIsPlayer1 = targetIsPlayer1;
+                    attacker.deadlyRhythmStreak = 1;
+                }
+
+                if (attacker.deadlyRhythmStreak >= attacker.deadlyRhythmHits) {
+                    defender.knockDown();
+                    defender.knockdownFrames += attacker.deadlyRhythmExtraKnockdownFrames;
+                    attacker.deadlyRhythmStreak = 0;
+                }
+            } else if (outcome.result === 'block' || outcome.result === 'parry') {
+                attacker.deadlyRhythmStreak = 0;
+            }
         }
     }
 }
@@ -3790,6 +4595,91 @@ function updateUltimateHazards() {
             continue;
         }
 
+        if (hazard.kind === 'aura' || hazard.kind === 'windDomain' || hazard.kind === 'poisonSwamp') {
+            const attacker = hazard.ownerIsPlayer1 ? player1 : player2;
+            if (hazard.followOwner && attacker) {
+                hazard.x = attacker.x;
+                hazard.y = attacker.y - attacker.bodyHeight * 0.6;
+            }
+
+            hazard.tickCooldown = (hazard.tickCooldown ?? 0) - 1;
+            if (hazard.tickCooldown <= 0) {
+                if (circleIntersectsRect(hazard.x, hazard.y, hazard.radius, target.getHurtbox())) {
+                    const outcome = target.takeDamage(hazard.damage ?? 1, hazard.ownerIsPlayer1, 'ultimate', {
+                        x: hazard.x,
+                        y: hazard.y,
+                        hitStunFrames: 0,
+                        knockbackX: 0,
+                        launchY: 0,
+                        invulnerableOnHit: 0,
+                        unblockable: !!hazard.unblockable,
+                        forceGuardBreak: !!hazard.forceGuardBreak,
+                        breakGuardOnBlock: !!hazard.breakGuardOnBlock
+                    });
+
+                    triggerCombatFeedback(outcome, attacker, target, 'ultimate');
+                    if (attacker === player1 && target === player2) {
+                        recordTrainingHit(outcome);
+                    }
+                    if (outcome && outcome.result !== 'ignored') {
+                        attacker?.gainUltimate(2);
+                    }
+
+                    if (hazard.applySlowPercent && hazard.applySlowFrames) {
+                        target.addMoveSlow(hazard.applySlowPercent, hazard.applySlowFrames, 3);
+                    }
+                }
+                hazard.tickCooldown = hazard.tickIntervalFrames ?? 6;
+            }
+
+            if (hazard.activeFrames <= 0) {
+                ultimateHazards.splice(i, 1);
+            }
+            continue;
+        }
+
+        if (hazard.kind === 'phantomClone') {
+            const attacker = hazard.ownerIsPlayer1 ? player1 : player2;
+            hazard.x += (hazard.direction ?? 1) * (hazard.speed ?? 18);
+
+            if (!hazard.didContact && circleIntersectsRect(hazard.x, hazard.y, hazard.radius ?? 54, target.getHurtbox())) {
+                const outcome = target.takeDamage(hazard.damage ?? 14, hazard.ownerIsPlayer1, 'ultimate', {
+                    x: hazard.x,
+                    y: hazard.y,
+                    hitStunFrames: 12,
+                    knockbackX: (hazard.direction ?? 1) * 12,
+                    launchY: -6,
+                    invulnerableOnHit: 10
+                });
+                triggerCombatFeedback(outcome, attacker, target, 'ultimate');
+                if (attacker === player1 && target === player2) {
+                    recordTrainingHit(outcome);
+                }
+                hazard.didContact = true;
+                attacker?.primePhantomMimic?.(hazard.mimicBonusDamage ?? 8, 140);
+            }
+
+            if (hazard.activeFrames <= 0) {
+                if (!hazard.didContact && (hazard.missDamage ?? 0) > 0 && circleIntersectsRect(hazard.x, hazard.y, hazard.radius ?? 54, target.getHurtbox())) {
+                    const missOutcome = target.takeDamage(hazard.missDamage ?? 4, hazard.ownerIsPlayer1, 'ultimate', {
+                        x: hazard.x,
+                        y: hazard.y,
+                        hitStunFrames: 0,
+                        knockbackX: 0,
+                        launchY: 0,
+                        invulnerableOnHit: 0,
+                        unblockable: true
+                    });
+                    triggerCombatFeedback(missOutcome, attacker, target, 'ultimate');
+                    if (attacker === player1 && target === player2) {
+                        recordTrainingHit(missOutcome);
+                    }
+                }
+                ultimateHazards.splice(i, 1);
+            }
+            continue;
+        }
+
         if ((hazard.kind === 'starfall' || hazard.kind === 'explosionWave') && !hazard.hitConsumed) {
             if (circleIntersectsRect(hazard.x, hazard.y, hazard.radius, target.getHurtbox())) {
                 triggerUltimateHazardHit(hazard, target, 'ultimate');
@@ -3827,6 +4717,42 @@ function drawUltimateHazards() {
             gradient.addColorStop(1, `rgba(120, 40, 255, ${0.75 * lifeRatio})`);
             ctx.fillStyle = gradient;
             ctx.fillRect(beamX, beamY, hazard.length, hazard.width);
+            continue;
+        }
+
+        if (hazard.kind === 'aura' || hazard.kind === 'windDomain' || hazard.kind === 'poisonSwamp') {
+            const inner = hazard.kind === 'poisonSwamp' ? '150, 255, 120' : '160, 220, 255';
+            const outer = hazard.kind === 'poisonSwamp' ? '40, 170, 80' : '80, 160, 255';
+            const gradient = ctx.createRadialGradient(hazard.x, hazard.y, 2, hazard.x, hazard.y, hazard.radius);
+            gradient.addColorStop(0, `rgba(${inner}, ${0.25 + 0.25 * lifeRatio})`);
+            gradient.addColorStop(1, `rgba(${outer}, 0)`);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = hazard.kind === 'poisonSwamp'
+                ? `rgba(120, 255, 160, ${0.55 * lifeRatio})`
+                : `rgba(200, 245, 255, ${0.55 * lifeRatio})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(hazard.x, hazard.y, hazard.radius * 0.75, 0, Math.PI * 2);
+            ctx.stroke();
+            continue;
+        }
+
+        if (hazard.kind === 'phantomClone') {
+            const r = hazard.radius ?? 54;
+            ctx.fillStyle = `rgba(235, 235, 255, ${0.16 + 0.22 * lifeRatio})`;
+            ctx.beginPath();
+            ctx.arc(hazard.x, hazard.y, r * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(170, 170, 255, ${0.45 * lifeRatio})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(hazard.x, hazard.y, r * 0.75, 0, Math.PI * 2);
+            ctx.stroke();
             continue;
         }
 

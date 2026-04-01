@@ -483,23 +483,45 @@ class UltimateEffect {
 }
 
 class Projectile {
-    constructor(x, y, direction, damage, ownerIsPlayer1, ammoImage, speedMultiplier = 1) {
+    constructor(x, y, direction, damage, ownerIsPlayer1, ammoImage, speedMultiplier = 1, options = null) {
         this.x = x;
         this.y = y;
         this.velocityX = direction * 8 * speedMultiplier;
+        this.velocityY = 0;
         this.damage = damage;
         this.ownerIsPlayer1 = ownerIsPlayer1;
         this.ammoImage = ammoImage;
-        this.radius = 20;
+        this.radius = options?.radius ?? 20;
         this.active = true;
         this.rotationAngle = 0;
+
+        this.homingTarget = options?.homingTarget ?? null;
+        this.homingStrength = options?.homingStrength ?? 0;
+        this.maxSpeed = options?.maxSpeed ?? (10 * speedMultiplier);
     }
 
     update() {
+        if (this.homingTarget && this.homingStrength > 0 && this.homingTarget.health > 0) {
+            const target = this.homingTarget;
+            const targetCenterY = target.y - (target.headRadius * 2 + target.bodyHeight + target.legLength) / 2;
+            const dx = target.x - this.x;
+            const dy = targetCenterY - this.y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+            const speed = Math.min(this.maxSpeed, Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY) || this.maxSpeed);
+            const desiredVX = (dx / dist) * speed;
+            const desiredVY = (dy / dist) * speed;
+
+            const steer = Math.max(0, Math.min(1, this.homingStrength));
+            this.velocityX += (desiredVX - this.velocityX) * steer;
+            this.velocityY += (desiredVY - this.velocityY) * steer;
+        }
+
         this.x += this.velocityX;
+        this.y += this.velocityY;
         this.rotationAngle += 0.2;
 
-        if (this.x < -50 || this.x > canvas.width + 50) {
+        if (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50) {
             this.active = false;
         }
     }
