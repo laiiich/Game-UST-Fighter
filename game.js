@@ -219,22 +219,22 @@ const CHARACTER_PROFILES = {
         intro: 'A calm tactician who disrupts defenses by controlling combo rhythm.',
         perkText: 'Passive [Deadly Rhythm]: Landing two consecutive basic attacks on the same target immediately knocks them down and extends knockdown duration.',
         perk: {
-            deadlyRhythmHits: 2,
-            deadlyRhythmExtraKnockdownFrames: 36
+            deadlyRhythmHits: 3,
+            deadlyRhythmExtraKnockdownFrames: 60
         },
         ultimate: {
             name: 'Beam Storm',
             effectVariant: 'gouken-ki',
             type: 'deathRay',
-            damage: 14,
+            damage: 20,
             beamLength: 380,
-            beamWidth: 66,
-            beamTicks: 4,
-            tickIntervalFrames: 5,
+            beamWidth: 90,
+            beamTicks: 5,
+            tickIntervalFrames: 4,
             startupFrames: 6,
             recoveryFrames: 18,
             followOwner: true,
-            ownerAdvanceSpeed: 4
+            ownerAdvanceSpeed: 6
         }
     },
     gibson: {
@@ -242,19 +242,19 @@ const CHARACTER_PROFILES = {
         intro: 'A nimble ninja who strikes and vanishes like the wind, specializing in disruption.',
         perkText: 'Passive [Gale Step]: Movement speed is 20% higher than other fighters.',
         perk: {
-            moveSpeedMultiplier: 1.2
+            moveSpeedMultiplier: 1.12
         },
         ultimate: {
             name: 'Wind Domain',
             effectVariant: 'wind-domain',
             type: 'aura',
             kind: 'windDomain',
-            durationFrames: 300,
-            radius: 120,
-            tickIntervalFrames: 12,
-            damagePerTick: 3.0,
-            applySlowPercent: 0.35,
-            applySlowFrames: 24
+            durationFrames: 220,
+            radius: 105,
+            tickIntervalFrames: 14,
+            damagePerTick: 2.2,
+            applySlowPercent: 0.18,
+            applySlowFrames: 20
         }
     },
     kenneth: {
@@ -263,38 +263,38 @@ const CHARACTER_PROFILES = {
         perkText: 'Passive [Arsenal]: Throw ammo increased to 5. Thrown projectiles fly faster and deal more damage.',
         perk: {
             maxThrowAmmo: 5,
-            projectileSpeedMultiplier: 1.25,
-            throwDamageMultiplier: 1.25
+            projectileSpeedMultiplier: 1.65,
+            throwDamageMultiplier: 2.5
         },
         ultimate: {
             name: 'All-Out Barrage',
             effectVariant: 'missile-barrage',
             type: 'missileBarrage',
             missileCount: 5,
-            missileDamage: 6,
-            missileSpeedMultiplier: 1.6,
-            homingStrength: 0.08,
-            recoveryFrames: 26,
+            missileDamage: 15,
+            missileSpeedMultiplier: 2.5,
+            homingStrength: 0.14,
+            recoveryFrames: 14,
             refreshThrows: true
         }
     },
     cecia: {
         displayName: 'Cecia',
         intro: 'A mysterious poison adept who excels at wearing enemies down over time.',
-        perkText: 'Passive [Toxic Coating]: Dealing damage applies Poison for 3 seconds, dealing bonus damage equal to 10% of the triggering hit.',
+        perkText: 'Passive [Toxic Coating]: Dealing damage applies Poison for 2.5 seconds, dealing bonus damage equal to 8% of the triggering hit.',
         perk: {
-            poisonOnHitPercentOfHitDamage: 0.10,
-            poisonDurationFrames: 180
+            poisonOnHitPercentOfHitDamage: 0.06,
+            poisonDurationFrames: 120
         },
         ultimate: {
             name: 'Toxic Swamp',
             effectVariant: 'poison-swamp',
             type: 'aura',
             kind: 'poisonSwamp',
-            durationFrames: 360,
-            radius: 130,
-            tickIntervalFrames: 12,
-            damagePerTick: 2.6,
+            durationFrames: 260,
+            radius: 110,
+            tickIntervalFrames: 14,
+            damagePerTick: 2.0,
             unblockable: true
         }
     },
@@ -325,17 +325,17 @@ const CHARACTER_PROFILES = {
     cindy: {
         displayName: 'Cindy',
         intro: 'An energetic cheerleader with exceptional sustain and survival tools.',
-        perkText: 'Passive [Full of Energy]: Regenerate 3% of max HP every 5 seconds.',
+        perkText: 'Passive [Full of Energy]: Regenerate 2% of max HP every 5 seconds.',
         perk: {
-            regenPercent: 0.03,
+            regenPercent: 0.02,
             regenIntervalFrames: 300
         },
         ultimate: {
             name: 'Heart Heal',
             effectVariant: 'heart-heal',
             type: 'healBuff',
-            healPercent: 0.20,
-            damageReductionMultiplier: 0.7,
+            healPercent: 0.18,
+            damageReductionMultiplier: 0.8,
             buffFrames: 180,
             recoveryFrames: 18
         }
@@ -360,44 +360,44 @@ const CHARACTER_PROFILES = {
     pearl: {
         displayName: 'Pearl',
         intro: 'A frost mage specialized in hard crowd control and movement denial.',
-        perkText: 'Passive [Chilling Erosion]: Dealing damage slows the enemy by 10% for 2 seconds (stacks up to 3).',
+        perkText: 'Passive [Chilling Erosion]: Dealing damage slows the enemy by 15% for 2.5 seconds (stacks up to 3).',
         perk: {
-            slowOnHitPercent: 0.10,
-            slowOnHitFrames: 120,
+            slowOnHitPercent: 0.15,
+            slowOnHitFrames: 170,
             slowMaxStacks: 3
         },
         ultimate: {
             name: 'Absolute Zero',
             effectVariant: 'absolute-zero',
             type: 'freezeStrike',
-            damage: 18,
-            range: 120,
+            damage: 30,
+            range: 150,
             startupFrames: 6,
             activeFrames: 14,
-            recoveryFrames: 12,
+            recoveryFrames: 11,
             hitStunFrames: 18,
             knockbackX: 10,
             launchY: -5,
             invulnerableOnHit: 10,
-            freezeFrames: 90
+            freezeFrames: 120
         }
     },
     dekai: {
         displayName: 'Dekai',
         intro: 'A greedy adventurer whose damage output is never predictable.',
-        perkText: 'Passive [Roll the Dice]: Each attack\'s damage randomly varies between 50% and 150%.',
+        perkText: 'Passive [Roll the Dice]: Each attack\'s damage randomly varies between 70% and 150%.',
         perk: {
-            randomDamageMin: 0.5,
+            randomDamageMin: 0.7,
             randomDamageMax: 1.5
         },
         ultimate: {
             name: 'Jackpot Moment',
             effectVariant: 'jackpot',
             type: 'jackpot',
-            baseDamage: 22,
-            rollMin: 0.5,
+            baseDamage: 24,
+            rollMin: 0.7,
             rollMax: 2.0,
-            launchThreshold: 1.5,
+            launchThreshold: 1.45,
             range: 120,
             startupFrames: 6,
             activeFrames: 14,
@@ -410,14 +410,15 @@ const CHARACTER_PROFILES = {
         perkText: 'Passive [Heavy Armor]: Immune to hitstun and knockdown (super armor), but moves slower.',
         perk: {
             superArmor: true,
-            moveSpeedMultiplier: 0.85
+            moveSpeedMultiplier: 0.68,
+            damageMultiplier: 0.9,
         },
         ultimate: {
             name: 'Iron Wall Stance',
             effectVariant: 'iron-wall',
             type: 'ironWall',
-            buffFrames: 240,
-            recoveryFrames: 16
+            buffFrames: 90,
+            recoveryFrames: 40
         }
     },
     ziyi: {
@@ -4455,7 +4456,20 @@ function updateCpuAI() {
             cpuPlan.block = true;
         }
 
-        if (!cpu.isAttacking && Math.random() < profile.attackChance && distance < 185) {
+        // Ranged pressure: hard CPU should be more willing to throw projectiles at mid/long range.
+        // Also helps ensure CPU doesn't always run into the opponent before using ammo.
+        const canThrow = cpu.throwAmmo > 0 && !cpu.isAttacking && !cpu.isJumping;
+        const inThrowRange = distance >= 140 && distance <= 520;
+        if (canThrow && inThrowRange) {
+            const longRangeFactor = clamp((distance - 140) / (520 - 140), 0, 1);
+            const throwBias = profile.throwChance * (0.9 + 1.1 * longRangeFactor);
+            if (Math.random() < throwBias) {
+                cpuPlan.attack = 'throw';
+                cpuPlan.attackFrames = 3;
+            }
+        }
+
+        if (!cpuPlan.attack && !cpu.isAttacking && Math.random() < profile.attackChance && distance < 185) {
             const roll = Math.random();
             if (roll < profile.throwChance && cpu.throwAmmo > 0) {
                 cpuPlan.attack = 'throw';
@@ -4504,6 +4518,8 @@ function updateCpuAI() {
         } else if (cpuPlan.attack === 'kick') {
             setCpuControl(cpu.controls.kick, true);
         } else if (cpuPlan.attack === 'throw') {
+            // Throw direction is based on facingRight; force CPU to face the target when throwing.
+            cpu.facingRight = targetToRight;
             setCpuControl(cpu.controls.throw, true);
         } else if (cpuPlan.attack === 'freefall') {
             setCpuControl(cpu.controls.down, true);
@@ -4511,6 +4527,8 @@ function updateCpuAI() {
         }
 
         if (cpu.ultimate >= cpu.maxUltimate && Math.random() < 0.08) {
+            // Ensure projectile/beam ultimates also go toward the opponent.
+            cpu.facingRight = targetToRight;
             setCpuControl(cpu.controls.ultimate, true);
         }
 
