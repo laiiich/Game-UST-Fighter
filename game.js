@@ -251,8 +251,8 @@ const CHARACTER_PROFILES = {
             kind: 'windDomain',
             durationFrames: 300,
             radius: 120,
-            tickIntervalFrames: 6,
-            damagePerTick: 1.4,
+            tickIntervalFrames: 12,
+            damagePerTick: 3.0,
             applySlowPercent: 0.35,
             applySlowFrames: 24
         }
@@ -293,8 +293,8 @@ const CHARACTER_PROFILES = {
             kind: 'poisonSwamp',
             durationFrames: 360,
             radius: 130,
-            tickIntervalFrames: 6,
-            damagePerTick: 1.2,
+            tickIntervalFrames: 12,
+            damagePerTick: 2.6,
             unblockable: true
         }
     },
@@ -1701,7 +1701,8 @@ class Fighter {
                 ultimateProfile.projectileDamage ?? 7,
                 this.controls.isPlayer1,
                 this.getCharacterAssetKey(),
-                (ultimateProfile.projectileSpeedMultiplier ?? 1.5) * this.projectileSpeedMultiplier
+                (ultimateProfile.projectileSpeedMultiplier ?? 1.5) * this.projectileSpeedMultiplier,
+                { noUltimateGain: true }
             );
             pushCapped(projectiles, projectile, 24);
         }
@@ -2010,7 +2011,8 @@ class Fighter {
                     homingStrength: ultimateProfile.homingStrength ?? 0.08,
                     radius: 16,
                     isMissile: true,
-                    vfxTrailKey: 'missile_trail'
+                    vfxTrailKey: 'missile_trail',
+                    noUltimateGain: true
                 }
             );
             pushCapped(projectiles, missile, 60);
@@ -2499,44 +2501,57 @@ class Fighter {
         
         // Apply hitstun and knockback
         if (!blockedSuccessfully) {
-            // Increase combo
-            this.comboCount++;
-            this.comboTimer = 90; // 1.5 seconds to continue combo
-            recordCombo(attackerIsPlayer1, this.comboCount);
+            const noCombo = !!attackData?.noCombo;
+            const noHitReaction = !!attackData?.noHitReaction;
 
-            if (attacker) {
-                attacker.registerComboContinuation(attackType);
+            if (!noCombo) {
+                // Increase combo
+                this.comboCount++;
+                this.comboTimer = 90; // 1.5 seconds to continue combo
+                recordCombo(attackerIsPlayer1, this.comboCount);
+
+                if (attacker) {
+                    attacker.registerComboContinuation(attackType);
+                }
+                
+                // Update combo display
+                this.updateComboDisplay(attackerIsPlayer1);
             }
-            
-            // Update combo display
-            this.updateComboDisplay(attackerIsPlayer1);
-            
-            if (!this.superArmor) {
-                const configuredKnockback = typeof attackData?.knockbackX === 'number'
-                    ? attackData.knockbackX
-                    : (this.facingRight ? -(5 + (this.comboCount * 2)) : (5 + (this.comboCount * 2)));
 
-                this.velocityX = configuredKnockback;
-                if (typeof attackData?.launchY === 'number') {
-                    this.velocityY = Math.min(this.velocityY, attackData.launchY);
-                }
+            if (!noHitReaction) {
+                if (!this.superArmor) {
+                    const configuredKnockback = typeof attackData?.knockbackX === 'number'
+                        ? attackData.knockbackX
+                        : (this.facingRight ? -(5 + (this.comboCount * 2)) : (5 + (this.comboCount * 2)));
 
-                this.invulnerableFrames = Math.max(this.invulnerableFrames, attackData?.invulnerableOnHit ?? 8);
+                    this.velocityX = configuredKnockback;
+                    if (typeof attackData?.launchY === 'number') {
+                        this.velocityY = Math.min(this.velocityY, attackData.launchY);
+                    }
 
-                if (attackData?.forceGuardBreak) {
-                    this.triggerGuardBreak();
-                }
+                    this.invulnerableFrames = Math.max(this.invulnerableFrames, attackData?.invulnerableOnHit ?? 8);
 
-                // After 3 hits, knockdown
-                if (this.comboCount >= 3) {
-                    this.knockDown();
+                    if (attackData?.forceGuardBreak) {
+                        this.triggerGuardBreak();
+                    }
+
+                    // After 3 hits, knockdown
+                    if (this.comboCount >= 3) {
+                        this.knockDown();
+                    } else {
+                        this.hitStunFrames = attackData?.hitStunFrames ?? (15 + (this.comboCount * 3));
+                    }
                 } else {
-                    this.hitStunFrames = attackData?.hitStunFrames ?? (15 + (this.comboCount * 3));
+                    // Super armor: still takes damage but ignores hitstun/knockdown.
+                    this.hitStunFrames = 0;
+                    this.invulnerableFrames = Math.max(this.invulnerableFrames, 4);
                 }
             } else {
-                // Super armor: still takes damage but ignores hitstun/knockdown.
+                // DOT/zone ticks: apply damage without interrupting movement.
                 this.hitStunFrames = 0;
-                this.invulnerableFrames = Math.max(this.invulnerableFrames, 4);
+                this.velocityX = this.velocityX;
+                this.velocityY = this.velocityY;
+                this.invulnerableFrames = Math.max(this.invulnerableFrames, attackData?.invulnerableOnHit ?? 0);
             }
 
             if (typeof attackData?.freezeFrames === 'number' && attackData.freezeFrames > 0) {
@@ -3832,7 +3847,9 @@ function resolveFighterHit(attacker, defender) {
     }
 
     if (outcome && outcome.result !== 'ignored') {
-        attacker.gainUltimate(10);
+        if (attackType !== 'ultimate' && !attackData?.noUltimateGain) {
+            attacker.gainUltimate(10);
+        }
         if (attacker.currentAttack) {
             attacker.currentAttack.active = false;
         }
@@ -4722,9 +4739,6 @@ function triggerUltimateHazardHit(hazard, target, attackType = 'ultimate') {
     if (attacker === player1 && target === player2) {
         recordTrainingHit(outcome);
     }
-    if (outcome && outcome.result !== 'ignored') {
-        attacker.gainUltimate(6);
-    }
 }
 
 function updateUltimateHazards() {
@@ -4785,6 +4799,8 @@ function updateUltimateHazards() {
                         knockbackX: 0,
                         launchY: 0,
                         invulnerableOnHit: 0,
+                        noCombo: true,
+                        noHitReaction: true,
                         unblockable: !!hazard.unblockable,
                         forceGuardBreak: !!hazard.forceGuardBreak,
                         breakGuardOnBlock: !!hazard.breakGuardOnBlock
@@ -4795,7 +4811,7 @@ function updateUltimateHazards() {
                         recordTrainingHit(outcome);
                     }
                     if (outcome && outcome.result !== 'ignored') {
-                        attacker?.gainUltimate(2);
+                        // Ultimate damage should not refill ultimate.
                     }
 
                     if (hazard.applySlowPercent && hazard.applySlowFrames) {
@@ -4990,7 +5006,9 @@ function checkProjectileCollisions() {
                 pushCapped(hitEffects, new window.SpriteEffect(projectile.x, projectile.y, 'missile_explosion', { baseSize: 140, maxFrames: 26, grow: 5.2, alpha: 0.85 }), MAX_HIT_EFFECTS);
             }
             if (outcome && outcome.result !== 'ignored') {
-                attacker?.gainUltimate(18);
+                if (!projectile.noUltimateGain) {
+                    attacker?.gainUltimate(18);
+                }
             }
             projectiles.splice(i, 1);
             continue;
@@ -5014,7 +5032,9 @@ function checkProjectileCollisions() {
                 recordTrainingHit(outcome);
             }
             if (outcome && outcome.result !== 'ignored') {
-                attacker?.gainUltimate(18);
+                if (!projectile.noUltimateGain) {
+                    attacker?.gainUltimate(18);
+                }
             }
             projectiles.splice(i, 1);
         }

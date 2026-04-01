@@ -559,6 +559,7 @@ class Projectile {
 
         this.vfxTrailKey = options?.vfxTrailKey ?? null;
         this.isMissile = !!options?.isMissile;
+        this.noUltimateGain = !!options?.noUltimateGain;
     }
 
     update() {
