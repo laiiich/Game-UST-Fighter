@@ -675,6 +675,8 @@ const lastKeyTime = {};
 const DOUBLE_TAP_TIME = 300; // milliseconds
 const FRAME_RATE = 60;
 
+let isBalanceSimulationRunning = false;
+
 function getForwardDirectionBySide(isPlayer1) {
     return isPlayer1 ? 1 : -1;
 }
@@ -735,6 +737,7 @@ class Fighter {
         this.dashCooldown = 0;
         this.lastForwardTap = 0;
         this.lastBackTap = 0;
+        this.dashFramesRemaining = 0;
         
         // Block state
         this.blockStamina = 100;
@@ -1140,7 +1143,12 @@ class Fighter {
             }
         }
 
-        this.updateParryInputState();
+        if (this.dashFramesRemaining > 0) {
+            this.dashFramesRemaining--;
+            if (this.dashFramesRemaining <= 0) {
+                this.isDashing = false;
+            }
+        }
         
         // Update block stamina
         if (this.isBlocking && this.blockStamina > 0) {
@@ -1377,9 +1385,9 @@ class Fighter {
         this.isDashing = true;
         this.velocityX = speed * this.dashSpeedMultiplier;
         this.dashCooldown = 30;
-        setTimeout(() => {
-            this.isDashing = false;
-        }, 200);
+        // Use frame-based duration instead of setTimeout so gameplay is deterministic
+        // and simulation can run faster than real-time.
+        this.dashFramesRemaining = 12; // ~200ms @ 60fps
     }
 
     triggerGuardBreak() {
@@ -3728,7 +3736,7 @@ const gameFrameFx = {
 
 // Timer
 setInterval(() => {
-    if (gameRunning && !roundOver && !gamePaused && gameMode !== 'training') {
+    if (gameRunning && !roundOver && !gamePaused && gameMode !== 'training' && !isBalanceSimulationRunning) {
         gameTime--;
         document.getElementById('timer').textContent = gameTime;
         
@@ -4567,8 +4575,11 @@ function gameLoop(timestamp = performance.now()) {
     lastFrameTimestamp = timestamp;
 
     collectFrameTelemetry(frameMs);
-    updateGameState();
-    renderGameState();
+
+    if (!isBalanceSimulationRunning) {
+        updateGameState();
+        renderGameState();
+    }
     animationId = requestAnimationFrame(gameLoop);
 }
 
@@ -5826,6 +5837,540 @@ function applySavedMenuSelections() {
     renderCharacterIntrosForCurrentSettings();
 }
 
+function getCharacterOrderForBalanceSim() {
+    // Keep this consistent with the ordering request for all character lists.
+    return [
+        'desmond',
+        'gibson',
+        'kenneth',
+        'andrew',
+        'cecia',
+        'raymond',
+        'cindy',
+        'dyy',
+        'pearl',
+        'dekai',
+        'charles',
+        'ziyi'
+    ];
+}
+
+function createOverlayPanel(title) {
+    const panel = document.createElement('div');
+    panel.style.position = 'fixed';
+    panel.style.left = '8px';
+    panel.style.right = '8px';
+    panel.style.top = '8px';
+    panel.style.bottom = '8px';
+    panel.style.zIndex = '9999';
+    panel.style.background = 'rgba(0,0,0,0.88)';
+    panel.style.border = '2px solid #555';
+    panel.style.borderRadius = '10px';
+    panel.style.padding = '12px';
+    panel.style.overflow = 'auto';
+    panel.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.gap = '10px';
+    header.style.alignItems = 'center';
+    header.style.marginBottom = '10px';
+
+    const h = document.createElement('div');
+    h.textContent = title;
+    h.style.fontWeight = '700';
+    h.style.color = '#ffd700';
+    h.style.flex = '1';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = 'Close';
+    closeBtn.className = 'menu-secondary-btn';
+    closeBtn.onclick = () => panel.remove();
+
+    header.appendChild(h);
+    header.appendChild(closeBtn);
+
+    const body = document.createElement('pre');
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.lineHeight = '1.35';
+    body.style.margin = '0';
+    body.style.color = '#fff';
+
+    panel.appendChild(header);
+    panel.appendChild(body);
+    document.body.appendChild(panel);
+
+    return { panel, body };
+}
+
+function createSeededRng(seed) {
+    let state = (Number(seed) || 1) >>> 0;
+    return () => {
+        // LCG
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 0x100000000;
+    };
+}
+
+function getCpuProfileByDifficulty(level) {
+    const profiles = {
+        easy: {
+            thinkMin: 18,
+            thinkMax: 30,
+            attackChance: 0.35,
+            blockChance: 0.2,
+            throwChance: 0.08,
+            dashChance: 0.04,
+            jumpChance: 0.04,
+            freeFallChance: 0.06
+        },
+        normal: {
+            thinkMin: 10,
+            thinkMax: 18,
+            attackChance: 0.52,
+            blockChance: 0.35,
+            throwChance: 0.12,
+            dashChance: 0.08,
+            jumpChance: 0.08,
+            freeFallChance: 0.12
+        },
+        hard: {
+            thinkMin: 6,
+            thinkMax: 12,
+            attackChance: 0.68,
+            blockChance: 0.5,
+            throwChance: 0.18,
+            dashChance: 0.12,
+            jumpChance: 0.1,
+            freeFallChance: 0.2
+        }
+    };
+    return profiles[level] || profiles.normal;
+}
+
+function createCpuPlanForSim() {
+    return {
+        timer: 0,
+        move: 0,
+        block: false,
+        attack: null,
+        attackFrames: 0,
+        jump: false
+    };
+}
+
+function clearFighterInputsForSim(fighter) {
+    if (!fighter?.controls) return;
+    const c = fighter.controls;
+    const keysToClear = [c.forward, c.back, c.up, c.down, c.block, c.punch, c.kick, c.throw, c.ultimate];
+    for (const k of keysToClear) {
+        if (!k) continue;
+        keys[k] = false;
+        keys[String(k).toLowerCase()] = false;
+    }
+}
+
+function setFighterControlForSim(fighter, controlKey, pressed) {
+    if (!fighter?.controls || !controlKey) return;
+    keys[controlKey] = pressed;
+    keys[String(controlKey).toLowerCase()] = pressed;
+}
+
+function updateCpuForSim(cpuPlan, cpu, target, profile, rng) {
+    if (!cpuPlan || !cpu || !target) return;
+    if (cpu.isKnockedDown || cpu.isHit || cpu.isGuardBroken) {
+        clearFighterInputsForSim(cpu);
+        return;
+    }
+
+    const distance = Math.abs(target.x - cpu.x);
+    const targetToRight = target.x > cpu.x;
+
+    cpuPlan.timer -= 1;
+    if (cpuPlan.timer <= 0) {
+        cpuPlan.timer = profile.thinkMin + Math.floor(rng() * (profile.thinkMax - profile.thinkMin + 1));
+        cpuPlan.move = 0;
+        cpuPlan.block = false;
+        cpuPlan.attack = null;
+        cpuPlan.attackFrames = 0;
+        cpuPlan.jump = false;
+
+        if (distance > 180) {
+            cpuPlan.move = 1;
+        } else if (distance < 90 && rng() < 0.5) {
+            cpuPlan.move = -1;
+        }
+
+        if (!cpu.isJumping && rng() < profile.jumpChance && distance > 120) {
+            cpuPlan.jump = true;
+        }
+
+        if (target.isAttacking && distance < 160 && rng() < profile.blockChance) {
+            cpuPlan.block = true;
+        }
+
+        if (!cpu.isAttacking && rng() < profile.attackChance && distance < 185) {
+            const roll = rng();
+            if (roll < profile.throwChance && cpu.throwAmmo > 0) {
+                cpuPlan.attack = 'throw';
+                cpuPlan.attackFrames = 3;
+            } else if (cpu.isJumping && roll < profile.throwChance + profile.freeFallChance) {
+                cpuPlan.attack = 'freefall';
+                cpuPlan.attackFrames = 3;
+            } else if (roll < 0.6) {
+                cpuPlan.attack = 'punch';
+                cpuPlan.attackFrames = 2;
+            } else {
+                cpuPlan.attack = 'kick';
+                cpuPlan.attackFrames = 2;
+            }
+        }
+
+        if (distance > 210 && cpu.dashCooldown === 0 && rng() < profile.dashChance) {
+            const dashDirection = targetToRight ? 1 : -1;
+            cpu.performDash(dashDirection * 15);
+        }
+    }
+
+    clearFighterInputsForSim(cpu);
+
+    const c = cpu.controls;
+
+    if (cpuPlan.block && !cpu.isJumping) {
+        setFighterControlForSim(cpu, c.down, true);
+        return;
+    }
+
+    if (cpuPlan.move !== 0) {
+        const moveToward = cpuPlan.move > 0;
+        const desiredWorldDirection = moveToward ? (targetToRight ? 1 : -1) : (targetToRight ? -1 : 1);
+        const cpuForwardDirection = getForwardDirectionBySide(c.isPlayer1);
+        const controlToPress = desiredWorldDirection === cpuForwardDirection ? c.forward : c.back;
+        setFighterControlForSim(cpu, controlToPress, true);
+    }
+
+    if (cpuPlan.jump) {
+        setFighterControlForSim(cpu, c.up, true);
+        cpuPlan.jump = false;
+    }
+
+    if (cpuPlan.attackFrames > 0 && cpuPlan.attack) {
+        if (cpuPlan.attack === 'punch') {
+            setFighterControlForSim(cpu, c.punch, true);
+        } else if (cpuPlan.attack === 'kick') {
+            setFighterControlForSim(cpu, c.kick, true);
+        } else if (cpuPlan.attack === 'throw') {
+            setFighterControlForSim(cpu, c.throw, true);
+        } else if (cpuPlan.attack === 'freefall') {
+            setFighterControlForSim(cpu, c.down, true);
+            setFighterControlForSim(cpu, c.kick, true);
+        }
+
+        if (cpu.ultimate >= cpu.maxUltimate && rng() < 0.08) {
+            setFighterControlForSim(cpu, c.ultimate, true);
+        }
+
+        cpuPlan.attackFrames -= 1;
+    }
+}
+
+function resetMatchForSim(p1Character, p2Character) {
+    gameMode = 'cpu';
+    cpuDifficulty = 'hard';
+    gameSettings.mode = 'cpu';
+    gameSettings.cpuDifficulty = 'hard';
+    gameSettings.adaptiveDifficulty = false;
+    gameSettings.player1Character = p1Character;
+    gameSettings.player2Character = p2Character;
+
+    // Clear transient state
+    roundOver = false;
+    gameRunning = true;
+    gamePaused = false;
+    gameFrameFx.hitstopFrames = 0;
+    gameFrameFx.shakeFrames = 0;
+    gameFrameFx.shakeMagnitude = 0;
+
+    projectiles = [];
+    hitEffects = [];
+    damageNumbers = [];
+    ultimateHazards = [];
+
+    resetMatchStats();
+
+    // Ensure canvas is sized
+    if (typeof resizeCanvas === 'function') {
+        resizeCanvas();
+    }
+
+    createPlayers();
+}
+
+function determineWinnerForSim() {
+    if (!player1 || !player2) return 'draw';
+    if (player1.health > player2.health) return 'player1';
+    if (player2.health > player1.health) return 'player2';
+    return 'draw';
+}
+
+async function runBalanceSimulation(opts = {}) {
+    const matchesPerPair = Math.max(1, Number(opts.matchesPerPair || 10));
+    const maxFramesPerMatch = Math.max(300, Number(opts.maxFramesPerMatch || 1800));
+    const seed = Number(opts.seed || 1);
+    const characterOrder = getCharacterOrderForBalanceSim();
+    const rng = createSeededRng(seed);
+    const cpuProfile = getCpuProfileByDifficulty('hard');
+
+    const totals = {};
+    const versus = {};
+    for (const key of characterOrder) {
+        totals[key] = { wins: 0, losses: 0, draws: 0, games: 0, avgWinFrames: 0, avgWinHp: 0, avgDmgDealt: 0 };
+        versus[key] = {};
+        for (const key2 of characterOrder) {
+            versus[key][key2] = { wins: 0, losses: 0, draws: 0, games: 0 };
+        }
+    }
+
+    const countPairs = (characterOrder.length * (characterOrder.length + 1)) / 2;
+    let completedPairs = 0;
+
+    const muteAudio = {
+        playJump: audioManager.playJump,
+        playHit: audioManager.playHit,
+        playBlock: audioManager.playBlock,
+        playParry: audioManager.playParry,
+        playUltimate: audioManager.playUltimate,
+        playThrow: audioManager.playThrow
+    };
+    audioManager.playJump = () => {};
+    audioManager.playHit = () => {};
+    audioManager.playBlock = () => {};
+    audioManager.playParry = () => {};
+    audioManager.playUltimate = () => {};
+    audioManager.playThrow = () => {};
+
+    isBalanceSimulationRunning = true;
+
+    try {
+        for (let i = 0; i < characterOrder.length; i++) {
+            for (let j = i; j < characterOrder.length; j++) {
+                const a = characterOrder[i];
+                const b = characterOrder[j];
+
+                for (let m = 0; m < matchesPerPair; m++) {
+                    // Alternate sides within the 10 matches to reduce side/controls bias.
+                    const swap = (m % 2 === 1);
+                    const p1Key = swap ? b : a;
+                    const p2Key = swap ? a : b;
+
+                    resetMatchForSim(p1Key, p2Key);
+
+                    const p1Plan = createCpuPlanForSim();
+                    const p2Plan = createCpuPlanForSim();
+
+                    // Run frames
+                    let winner = 'draw';
+                    let frames = 0;
+                    for (frames = 0; frames < maxFramesPerMatch; frames++) {
+                        if (!player1 || !player2) break;
+                        if (player1.health <= 0 || player2.health <= 0) {
+                            winner = determineWinnerForSim();
+                            break;
+                        }
+
+                        updateCpuForSim(p1Plan, player1, player2, cpuProfile, rng);
+                        updateCpuForSim(p2Plan, player2, player1, cpuProfile, rng);
+
+                        player1.update();
+                        player2.update();
+                        updateProjectiles();
+                        updateUltimateHazards();
+                        checkCollisions();
+                        checkProjectileCollisions();
+
+                        // Clear held buttons to avoid sticky presses
+                        clearFighterInputsForSim(player1);
+                        clearFighterInputsForSim(player2);
+                    }
+
+                    if (winner === 'draw') {
+                        winner = determineWinnerForSim();
+                    }
+
+                    const p1WinnerKey = p1Key;
+                    const p2WinnerKey = p2Key;
+                    const p1Won = winner === 'player1';
+                    const p2Won = winner === 'player2';
+                    const draw = winner === 'draw';
+
+                    // Overall totals (by character, regardless of side)
+                    const aTotals = totals[p1WinnerKey];
+                    const bTotals = totals[p2WinnerKey];
+                    aTotals.games += 1;
+                    bTotals.games += 1;
+
+                    // Damage dealt uses matchStats (per side)
+                    aTotals.avgDmgDealt += matchStats.player1.damageDealt;
+                    bTotals.avgDmgDealt += matchStats.player2.damageDealt;
+
+                    if (draw) {
+                        aTotals.draws += 1;
+                        bTotals.draws += 1;
+                    } else if (p1Won) {
+                        aTotals.wins += 1;
+                        bTotals.losses += 1;
+                        aTotals.avgWinFrames += frames;
+                        aTotals.avgWinHp += Math.max(0, player1.health);
+                    } else if (p2Won) {
+                        bTotals.wins += 1;
+                        aTotals.losses += 1;
+                        bTotals.avgWinFrames += frames;
+                        bTotals.avgWinHp += Math.max(0, player2.health);
+                    }
+
+                    // Versus table
+                    if (p1WinnerKey === p2WinnerKey) {
+                        // Mirror matchup: store symmetric info in the single [a][a] cell.
+                        // We treat each match as two "participations" so diagonal winRate stays ~50%.
+                        const v = versus[p1WinnerKey][p2WinnerKey];
+                        v.games += 2;
+                        if (draw) {
+                            v.draws += 2;
+                        } else {
+                            v.wins += 1;
+                            v.losses += 1;
+                        }
+                    } else {
+                        const v1 = versus[p1WinnerKey][p2WinnerKey];
+                        const v2 = versus[p2WinnerKey][p1WinnerKey];
+                        v1.games += 1;
+                        v2.games += 1;
+                        if (draw) {
+                            v1.draws += 1;
+                            v2.draws += 1;
+                        } else if (p1Won) {
+                            v1.wins += 1;
+                            v2.losses += 1;
+                        } else if (p2Won) {
+                            v2.wins += 1;
+                            v1.losses += 1;
+                        }
+                    }
+                }
+
+                completedPairs += 1;
+                if (completedPairs % 3 === 0) {
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+        }
+    } finally {
+        isBalanceSimulationRunning = false;
+        audioManager.playJump = muteAudio.playJump;
+        audioManager.playHit = muteAudio.playHit;
+        audioManager.playBlock = muteAudio.playBlock;
+        audioManager.playParry = muteAudio.playParry;
+        audioManager.playUltimate = muteAudio.playUltimate;
+        audioManager.playThrow = muteAudio.playThrow;
+    }
+
+    // Finalize averages
+    for (const key of characterOrder) {
+        const t = totals[key];
+        const winCount = Math.max(1, t.wins);
+        t.avgWinFrames = t.wins > 0 ? (t.avgWinFrames / winCount) : 0;
+        t.avgWinHp = t.wins > 0 ? (t.avgWinHp / winCount) : 0;
+        t.avgDmgDealt = t.games > 0 ? (t.avgDmgDealt / t.games) : 0;
+    }
+
+    return {
+        seed,
+        matchesPerPair,
+        maxFramesPerMatch,
+        characters: characterOrder,
+        totals,
+        versus
+    };
+}
+
+function formatBalanceSimReport(result) {
+    const chars = result.characters;
+    const totals = result.totals;
+    const versus = result.versus;
+
+    const abbrev = (key) => {
+        const name = (CHARACTER_PROFILES[key]?.displayName || key).replace(/\s+/g, '');
+        return name.slice(0, 4).toUpperCase().padEnd(4);
+    };
+
+    const lines = [];
+    lines.push(`BALANCE SIM (CPU hard vs hard)  |  seed=${result.seed}  |  matchesPerPair=${result.matchesPerPair}  |  maxFrames=${result.maxFramesPerMatch}`);
+    lines.push('');
+    lines.push('Overall (by character):');
+    lines.push('name        wins  losses draws games  winRate  avgWinTime(s)  avgWinHP  avgDmgDealt');
+    for (const key of chars) {
+        const t = totals[key];
+        const winRate = t.games > 0 ? (t.wins / t.games) : 0;
+        const name = (CHARACTER_PROFILES[key]?.displayName || key).padEnd(10);
+        const avgWinSec = (t.avgWinFrames / 60).toFixed(1).padStart(12);
+        lines.push(
+            `${name}  ${String(t.wins).padStart(4)}  ${String(t.losses).padStart(6)}  ${String(t.draws).padStart(5)}  ${String(t.games).padStart(5)}  ${(winRate * 100).toFixed(1).padStart(6)}%  ${avgWinSec}  ${t.avgWinHp.toFixed(1).padStart(7)}  ${t.avgDmgDealt.toFixed(1).padStart(10)}`
+        );
+    }
+
+    lines.push('');
+    lines.push('Versus winRate% (row character vs column character, includes mirror):');
+    lines.push(`      ${chars.map(k => abbrev(k).padStart(6)).join('')}`);
+    for (const rowKey of chars) {
+        let row = `${abbrev(rowKey)} `;
+        row = row.padEnd(6);
+        for (const colKey of chars) {
+            const cell = versus?.[rowKey]?.[colKey];
+            const pct = cell?.games ? ((cell.wins / cell.games) * 100).toFixed(1) : '0.0';
+            row += pct.padStart(6);
+        }
+        lines.push(row);
+    }
+
+    lines.push('');
+    lines.push('Notes: Each unordered pair plays N matches, alternating sides each match to reduce P1/P2 controls bias. Mirror matchups are still meaningful but inherently symmetric.');
+    return lines.join('\n');
+}
+
+async function maybeRunBalanceSimulationFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('balanceSim') !== '1') return;
+
+    const { body } = createOverlayPanel('Running Balance Simulation…');
+    body.textContent = 'Starting… (this may take a few minutes for 780 matches)\n';
+
+    const seed = Number(params.get('seed') || 1);
+    const matchesPerPair = Number(params.get('matches') || 10);
+    const maxFramesPerMatch = Number(params.get('maxFrames') || 1800);
+
+    const startedAt = performance.now();
+    const result = await runBalanceSimulation({ seed, matchesPerPair, maxFramesPerMatch });
+    const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+
+    const report = formatBalanceSimReport(result);
+    body.textContent = report + `\n\nElapsed: ${elapsed}s\n`;
+    console.log(report);
+    console.log('Raw result JSON:', result);
+
+    // Offer quick download
+    const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `balance-sim-seed${seed}.json`;
+    a.textContent = 'Download JSON';
+    a.style.display = 'inline-block';
+    a.style.marginTop = '10px';
+    a.style.color = '#ffd700';
+    a.style.textDecoration = 'underline';
+    body.parentElement.appendChild(a);
+}
+
 // Initialize default selections
 window.addEventListener('DOMContentLoaded', () => {
     loadSettings();
@@ -5865,4 +6410,8 @@ window.addEventListener('DOMContentLoaded', () => {
         setCharacterPreview('p1-preview-solo', gameSettings.player1Character);
         setCharacterPreview('p2-preview-solo', gameSettings.player2Character);
     }, 100);
+
+    // Optional: run headless balance simulation via URL
+    // Example: http://localhost:5173/?balanceSim=1&seed=1&matches=10&maxFrames=1800
+    maybeRunBalanceSimulationFromUrl();
 });
