@@ -226,7 +226,7 @@ const CHARACTER_PROFILES = {
             name: 'Beam Storm',
             effectVariant: 'gouken-ki',
             type: 'deathRay',
-            damage: 20,
+            damage: 30,
             beamLength: 380,
             beamWidth: 90,
             beamTicks: 5,
@@ -242,7 +242,7 @@ const CHARACTER_PROFILES = {
         intro: 'A nimble ninja who strikes and vanishes like the wind, specializing in disruption.',
         perkText: 'Passive [Gale Step]: Movement speed is 20% higher than other fighters.',
         perk: {
-            moveSpeedMultiplier: 1.12
+            moveSpeedMultiplier: 1.15
         },
         ultimate: {
             name: 'Wind Domain',
@@ -250,9 +250,9 @@ const CHARACTER_PROFILES = {
             type: 'aura',
             kind: 'windDomain',
             durationFrames: 220,
-            radius: 105,
+            radius: 125,
             tickIntervalFrames: 14,
-            damagePerTick: 2.2,
+            damagePerTick: 2.4,
             applySlowPercent: 0.18,
             applySlowFrames: 20
         }
@@ -260,20 +260,22 @@ const CHARACTER_PROFILES = {
     kenneth: {
         displayName: 'Kenneth',
         intro: 'A genius inventor who suppresses opponents with gadgets and ranged tools.',
-        perkText: 'Passive [Arsenal]: Throw ammo increased to 5. Thrown projectiles fly faster and deal more damage.',
+        perkText: 'Passive [Arsenal]: Throw ammo increased to 5. Thrown projectiles fly faster and deal more damage. Slightly higher max HP and defense.',
         perk: {
             maxThrowAmmo: 5,
-            projectileSpeedMultiplier: 1.65,
-            throwDamageMultiplier: 2.5
+            projectileSpeedMultiplier: 1.75,
+            throwDamageMultiplier: 2.6,
+            maxHealthMultiplier: 1.06,
+            defenseMultiplier: 1.06
         },
         ultimate: {
             name: 'All-Out Barrage',
             effectVariant: 'missile-barrage',
             type: 'missileBarrage',
             missileCount: 5,
-            missileDamage: 15,
+            missileDamage: 16,
             missileSpeedMultiplier: 2.5,
-            homingStrength: 0.14,
+            homingStrength: 0.15,
             recoveryFrames: 14,
             refreshThrows: true
         }
@@ -301,17 +303,19 @@ const CHARACTER_PROFILES = {
     raymond: {
         displayName: 'Raymond',
         intro: 'A steady monk who neutralizes pressure and answers with a lethal burst.',
-        perkText: 'Passive [Qi Guard]: Successfully blocking or parrying charges Qi, making your next attack deal double damage.',
+        perkText: 'Passive [Qi Guard]: Successfully blocking or parrying charges Qi, making your next attack deal double damage. Slightly higher max HP and defense.',
         perk: {
-            qiGuard: true
+            qiGuard: true,
+            maxHealthMultiplier: 1.08,
+            defenseMultiplier: 1.08
         },
         ultimate: {
             name: 'Explosive Palm',
             effectVariant: 'gouken-ki',
             type: 'melee',
-            damage: 22,
-            range: 100,
-            startupFrames: 6,
+            damage: 27,
+            range: 115,
+            startupFrames: 5,
             activeFrames: 14,
             recoveryFrames: 10,
             hitStunFrames: 24,
@@ -362,24 +366,24 @@ const CHARACTER_PROFILES = {
         intro: 'A frost mage specialized in hard crowd control and movement denial.',
         perkText: 'Passive [Chilling Erosion]: Dealing damage slows the enemy by 15% for 2.5 seconds (stacks up to 3).',
         perk: {
-            slowOnHitPercent: 0.15,
-            slowOnHitFrames: 170,
-            slowMaxStacks: 3
+            slowOnHitPercent: 0.1,
+            slowOnHitFrames: 120,
+            slowMaxStacks: 1
         },
         ultimate: {
             name: 'Absolute Zero',
             effectVariant: 'absolute-zero',
             type: 'freezeStrike',
-            damage: 30,
-            range: 150,
+            damage: 22,
+            range: 135,
             startupFrames: 6,
             activeFrames: 14,
-            recoveryFrames: 11,
+            recoveryFrames: 12,
             hitStunFrames: 18,
             knockbackX: 10,
             launchY: -5,
             invulnerableOnHit: 10,
-            freezeFrames: 120
+            freezeFrames: 65
         }
     },
     dekai: {
@@ -410,8 +414,8 @@ const CHARACTER_PROFILES = {
         perkText: 'Passive [Heavy Armor]: Immune to hitstun and knockdown (super armor), but moves slower.',
         perk: {
             superArmor: true,
-            moveSpeedMultiplier: 0.68,
-            damageMultiplier: 0.9,
+            moveSpeedMultiplier: 0.6,
+            damageMultiplier: 0.88,
         },
         ultimate: {
             name: 'Iron Wall Stance',
@@ -427,13 +431,13 @@ const CHARACTER_PROFILES = {
         perkText: 'Passive [Late-but-First]: If you counterattack within 0.5 seconds after being hit, that counterattack is guaranteed to crit.',
         perk: {
             counterCritWindowFrames: 30,
-            counterCritMultiplier: 1.6
+            counterCritMultiplier: 1.7
         },
         ultimate: {
             name: 'Phantom Clone',
             effectVariant: 'phantom-clone',
             type: 'phantomClone',
-            damage: 14,
+            damage: 15,
             range: 120,
             startupFrames: 4,
             activeFrames: 18,
@@ -4407,6 +4411,180 @@ function resetCpuPlan() {
     };
 }
 
+function getCpuPreferenceByCharacterKey(characterKey) {
+    // These preferences shape CPU behavior only (not raw stats).
+    // Fields are multipliers relative to the base CPU profile.
+    const pref = {
+        // Spacing
+        preferMinDistance: 120,
+        preferMaxDistance: 240,
+        // Tendencies
+        aggressionMult: 1,
+        defendMult: 1,
+        moveMult: 1,
+        throwMult: 1,
+        ultimateMult: 1,
+        // Ranged windows
+        throwMaxRange: 520,
+        // If true, CPU will try to keep mid range more strictly
+        strictSpacing: false
+    };
+
+    switch (characterKey) {
+        case 'desmond':
+            // Balanced, front-line pressure
+            return {
+                ...pref,
+                preferMinDistance: 90,
+                preferMaxDistance: 170,
+                aggressionMult: 1.15,
+                moveMult: 1.05
+            };
+        case 'andrew':
+            // Combo/control, mid range, values ultimate beam setups
+            return {
+                ...pref,
+                preferMinDistance: 160,
+                preferMaxDistance: 300,
+                aggressionMult: 1.05,
+                throwMult: 1.05,
+                ultimateMult: 1.45,
+                strictSpacing: true
+            };
+        case 'gibson':
+            // Skirmish, disrupt, prefers mid range and movement
+            return {
+                ...pref,
+                // His aura ultimate needs closer range to matter.
+                preferMinDistance: 75,
+                preferMaxDistance: 150,
+                aggressionMult: 1.18,
+                defendMult: 1.1,
+                moveMult: 1.24,
+                throwMult: 0.9,
+                ultimateMult: 2.1,
+                strictSpacing: true
+            };
+        case 'kenneth':
+            // Long range zoning; relies heavily on throw + missile ultimate
+            return {
+                ...pref,
+                preferMinDistance: 185,
+                preferMaxDistance: 350,
+                aggressionMult: 1.18,
+                defendMult: 1.2,
+                moveMult: 1.2,
+                throwMult: 2.0,
+                ultimateMult: 2.5,
+                throwMaxRange: 760,
+                strictSpacing: true
+            };
+        case 'cecia':
+            // Zone/DOT; wants to keep enemies inside aura
+            return {
+                ...pref,
+                preferMinDistance: 80,
+                preferMaxDistance: 160,
+                aggressionMult: 1.08,
+                defendMult: 1.05,
+                moveMult: 1.12,
+                throwMult: 0.9,
+                ultimateMult: 1.85,
+                strictSpacing: true
+            };
+        case 'raymond':
+            // Counter burst; blocks more, then punishes
+            return {
+                ...pref,
+                preferMinDistance: 100,
+                preferMaxDistance: 180,
+                aggressionMult: 1.0,
+                defendMult: 1.35,
+                ultimateMult: 1.15
+            };
+        case 'cindy':
+            // Sustain; defensive, chooses safer engagements
+            return {
+                ...pref,
+                // Heal ultimate is powerful but only if timed; keep her slightly more willing to trade.
+                preferMinDistance: 105,
+                preferMaxDistance: 200,
+                aggressionMult: 0.95,
+                defendMult: 1.25,
+                moveMult: 1.0,
+                throwMult: 0.9,
+                ultimateMult: 1.45,
+                strictSpacing: true
+            };
+        case 'dyy':
+            // High risk melee; pressures close range
+            return {
+                ...pref,
+                preferMinDistance: 70,
+                preferMaxDistance: 140,
+                aggressionMult: 1.15,
+                defendMult: 0.9,
+                moveMult: 1.1,
+                ultimateMult: 1.1
+            };
+        case 'pearl':
+            // Control/freeze; mid range with occasional ranged ult
+            return {
+                ...pref,
+                // Freeze strike is melee-ish; she needs to stay closer to convert CC into damage.
+                preferMinDistance: 85,
+                preferMaxDistance: 155,
+                aggressionMult: 1.05,
+                defendMult: 1.1,
+                moveMult: 1.06,
+                throwMult: 1.0,
+                ultimateMult: 1.55,
+                strictSpacing: true
+            };
+        case 'dekai':
+            // Gambler; opportunistic, slightly more aggressive
+            return {
+                ...pref,
+                preferMinDistance: 100,
+                preferMaxDistance: 200,
+                aggressionMult: 1.15,
+                ultimateMult: 1.2
+            };
+        case 'charles':
+            // Tank; should be defensive and slower to engage
+            return {
+                ...pref,
+                preferMinDistance: 90,
+                preferMaxDistance: 170,
+                aggressionMult: 1.05,
+                defendMult: 1.2,
+                moveMult: 1.0,
+                throwMult: 1.0,
+                ultimateMult: 1.2
+            };
+        case 'ziyi':
+            // Mirror/counter; prefers baiting and punish windows
+            return {
+                ...pref,
+                preferMinDistance: 110,
+                preferMaxDistance: 200,
+                aggressionMult: 1.05,
+                defendMult: 1.25,
+                moveMult: 1.1,
+                ultimateMult: 1.15
+            };
+        default:
+            return pref;
+    }
+}
+
+function getCpuPreferenceForFighter(fighter) {
+    const key = typeof fighter?.getCharacterAssetKey === 'function'
+        ? fighter.getCharacterAssetKey()
+        : fighter?.characterImage;
+    return getCpuPreferenceByCharacterKey(key);
+}
+
 function updateCpuAI() {
     if (gameMode !== 'cpu') {
         return;
@@ -4421,119 +4599,8 @@ function updateCpuAI() {
         resetCpuPlan();
     }
 
-    const cpu = player2;
-    const target = player1;
-
-    if (cpu.isKnockedDown || cpu.isHit) {
-        clearCpuInputs();
-        return;
-    }
-
-    const profile = getCpuProfile();
-    const distance = Math.abs(target.x - cpu.x);
-    const targetToRight = target.x > cpu.x;
-
-    cpuPlan.timer -= 1;
-    if (cpuPlan.timer <= 0) {
-        cpuPlan.timer = profile.thinkMin + Math.floor(Math.random() * (profile.thinkMax - profile.thinkMin + 1));
-        cpuPlan.move = 0;
-        cpuPlan.block = false;
-        cpuPlan.attack = null;
-        cpuPlan.attackFrames = 0;
-        cpuPlan.jump = false;
-
-        if (distance > 180) {
-            cpuPlan.move = 1;
-        } else if (distance < 90 && Math.random() < 0.5) {
-            cpuPlan.move = -1;
-        }
-
-        if (!cpu.isJumping && Math.random() < profile.jumpChance && distance > 120) {
-            cpuPlan.jump = true;
-        }
-
-        if (target.isAttacking && distance < 160 && Math.random() < profile.blockChance) {
-            cpuPlan.block = true;
-        }
-
-        // Ranged pressure: hard CPU should be more willing to throw projectiles at mid/long range.
-        // Also helps ensure CPU doesn't always run into the opponent before using ammo.
-        const canThrow = cpu.throwAmmo > 0 && !cpu.isAttacking && !cpu.isJumping;
-        const inThrowRange = distance >= 140 && distance <= 520;
-        if (canThrow && inThrowRange) {
-            const longRangeFactor = clamp((distance - 140) / (520 - 140), 0, 1);
-            const throwBias = profile.throwChance * (0.9 + 1.1 * longRangeFactor);
-            if (Math.random() < throwBias) {
-                cpuPlan.attack = 'throw';
-                cpuPlan.attackFrames = 3;
-            }
-        }
-
-        if (!cpuPlan.attack && !cpu.isAttacking && Math.random() < profile.attackChance && distance < 185) {
-            const roll = Math.random();
-            if (roll < profile.throwChance && cpu.throwAmmo > 0) {
-                cpuPlan.attack = 'throw';
-                cpuPlan.attackFrames = 3;
-            } else if (cpu.isJumping && roll < profile.throwChance + profile.freeFallChance) {
-                cpuPlan.attack = 'freefall';
-                cpuPlan.attackFrames = 3;
-            } else if (roll < 0.6) {
-                cpuPlan.attack = 'punch';
-                cpuPlan.attackFrames = 2;
-            } else {
-                cpuPlan.attack = 'kick';
-                cpuPlan.attackFrames = 2;
-            }
-        }
-
-        if (distance > 210 && cpu.dashCooldown === 0 && Math.random() < profile.dashChance) {
-            const dashDirection = targetToRight ? 1 : -1;
-            cpu.performDash(dashDirection * 15);
-        }
-    }
-
-    clearCpuInputs();
-
-    if (cpuPlan.block && !cpu.isJumping) {
-        setCpuControl(cpu.controls.down, true);
-        return;
-    }
-
-    if (cpuPlan.move !== 0) {
-        const moveToward = cpuPlan.move > 0;
-        const desiredWorldDirection = moveToward ? (targetToRight ? 1 : -1) : (targetToRight ? -1 : 1);
-        const cpuForwardDirection = getForwardDirectionBySide(cpu.controls.isPlayer1);
-        const controlToPress = desiredWorldDirection === cpuForwardDirection ? cpu.controls.forward : cpu.controls.back;
-        setCpuControl(controlToPress, true);
-    }
-
-    if (cpuPlan.jump) {
-        setCpuControl(cpu.controls.up, true);
-        cpuPlan.jump = false;
-    }
-
-    if (cpuPlan.attackFrames > 0 && cpuPlan.attack) {
-        if (cpuPlan.attack === 'punch') {
-            setCpuControl(cpu.controls.punch, true);
-        } else if (cpuPlan.attack === 'kick') {
-            setCpuControl(cpu.controls.kick, true);
-        } else if (cpuPlan.attack === 'throw') {
-            // Throw direction is based on facingRight; force CPU to face the target when throwing.
-            cpu.facingRight = targetToRight;
-            setCpuControl(cpu.controls.throw, true);
-        } else if (cpuPlan.attack === 'freefall') {
-            setCpuControl(cpu.controls.down, true);
-            setCpuControl(cpu.controls.kick, true);
-        }
-
-        if (cpu.ultimate >= cpu.maxUltimate && Math.random() < 0.08) {
-            // Ensure projectile/beam ultimates also go toward the opponent.
-            cpu.facingRight = targetToRight;
-            setCpuControl(cpu.controls.ultimate, true);
-        }
-
-        cpuPlan.attackFrames -= 1;
-    }
+    // Use the same AI decision system as simulation, so balanceSim results match real-time CPU behavior.
+    updateCpuForSim(cpuPlan, player2, player1, getCpuProfile(), Math.random);
 }
 
 function matchesControlKey(inputKey, controlKey) {
@@ -6003,6 +6070,60 @@ function updateCpuForSim(cpuPlan, cpu, target, profile, rng) {
 
     const distance = Math.abs(target.x - cpu.x);
     const targetToRight = target.x > cpu.x;
+    const cpuKey = typeof cpu.getCharacterAssetKey === 'function' ? cpu.getCharacterAssetKey() : cpu.characterImage;
+    const ultimateProfile = cpu.getCharacterProfile?.()?.ultimate;
+    const ultimateType = ultimateProfile?.type;
+    const ultimateRefreshThrows = !!ultimateProfile?.refreshThrows;
+    const basePrefs = getCpuPreferenceByCharacterKey(cpuKey);
+
+    // Dynamic adjustments to avoid pathological behavior:
+    // - Zoners can run out of ammo; when that happens they should close distance more and stop over-prioritizing throws.
+    // - Clamp extreme multipliers so one preference doesn't dominate the whole meta.
+    const prefs = {
+        ...basePrefs,
+        aggressionMult: clamp(basePrefs.aggressionMult, 0.75, 1.35),
+        defendMult: clamp(basePrefs.defendMult, 0.75, 1.6),
+        moveMult: clamp(basePrefs.moveMult, 0.75, 1.35),
+        throwMult: clamp(basePrefs.throwMult, 0.6, 2.0),
+        ultimateMult: clamp(basePrefs.ultimateMult, 0.6, 2.5)
+    };
+
+    // Precompute ultimate window (used for both spacing and planning).
+    const ultimateIsRanged = ultimateType === 'projectileBarrage' || ultimateType === 'missileBarrage' || ultimateType === 'deathRay';
+    const ultimateIsZone = ultimateType === 'aura';
+    const auraRadius = ultimateIsZone ? Number(ultimateProfile?.radius || 0) : 0;
+    let ultimateMin = ultimateIsRanged ? 200 : (ultimateIsZone ? 80 : 60);
+    let ultimateMax = ultimateIsRanged ? 680 : (ultimateIsZone ? 240 : 210);
+
+    // DeathRay: allow mid-range casts so Andrew can convert ultimate more consistently.
+    if (ultimateType === 'deathRay') {
+        ultimateMin = 150;
+        ultimateMax = 520;
+    }
+
+    // Cecia: poison aura converts best when the enemy is already inside/near the radius.
+    if (ultimateIsZone && cpuKey === 'cecia' && auraRadius > 0) {
+        ultimateMin = 40;
+        ultimateMax = auraRadius + 35;
+    }
+
+    if ((cpu.throwAmmo || 0) <= 0) {
+        prefs.throwMult = 0;
+
+        const canUltimateNow = cpu.ultimate >= cpu.maxUltimate && !cpu.isAttacking && !cpu.isJumping;
+        const wantsRangedUltSpacing = canUltimateNow && ultimateRefreshThrows && ultimateIsRanged;
+        if (wantsRangedUltSpacing) {
+            // Kenneth-like behavior: when ammo is empty but ult refreshes throws, back to ranged ult distance.
+            prefs.preferMinDistance = Math.max(prefs.preferMinDistance, ultimateMin);
+            prefs.preferMaxDistance = Math.max(prefs.preferMaxDistance, ultimateMin + 160);
+            prefs.strictSpacing = true;
+        } else {
+            // Otherwise, don't endlessly retreat without ammo.
+            prefs.preferMinDistance = Math.max(60, prefs.preferMinDistance - 70);
+            prefs.preferMaxDistance = Math.max(prefs.preferMinDistance + 40, prefs.preferMaxDistance - 90);
+            prefs.strictSpacing = false;
+        }
+    }
 
     cpuPlan.timer -= 1;
     if (cpuPlan.timer <= 0) {
@@ -6013,21 +6134,91 @@ function updateCpuForSim(cpuPlan, cpu, target, profile, rng) {
         cpuPlan.attackFrames = 0;
         cpuPlan.jump = false;
 
-        if (distance > 180) {
-            cpuPlan.move = 1;
-        } else if (distance < 90 && rng() < 0.5) {
-            cpuPlan.move = -1;
+        // Spacing preference
+        if (prefs.strictSpacing) {
+            if (distance < prefs.preferMinDistance) {
+                cpuPlan.move = -1;
+            } else if (distance > prefs.preferMaxDistance) {
+                cpuPlan.move = 1;
+            } else {
+                cpuPlan.move = 0;
+            }
+        } else {
+            if (distance > 180) {
+                cpuPlan.move = 1;
+            } else if (distance < 90 && rng() < 0.5) {
+                cpuPlan.move = -1;
+            }
         }
 
-        if (!cpu.isJumping && rng() < profile.jumpChance && distance > 120) {
+        if (!cpu.isJumping && rng() < (profile.jumpChance * (0.85 + 0.3 * prefs.moveMult)) && distance > 120) {
             cpuPlan.jump = true;
         }
 
-        if (target.isAttacking && distance < 160 && rng() < profile.blockChance) {
+        if (target.isAttacking && distance < 170 && rng() < (profile.blockChance * prefs.defendMult)) {
             cpuPlan.block = true;
         }
 
-        if (!cpu.isAttacking && rng() < profile.attackChance && distance < 185) {
+        // Ultimate usage (sim): plan ultimate as an action.
+        const canUltimate = cpu.ultimate >= cpu.maxUltimate && !cpu.isAttacking && !cpu.isJumping;
+        let inUltimateRange = distance >= ultimateMin && distance <= ultimateMax;
+        let ultimateChance = 0.08 * prefs.ultimateMult;
+
+        // Type-specific ultimate planning (prevents waste and improves winRate consistency).
+        if (ultimateType === 'healBuff') {
+            inUltimateRange = true;
+            const hpRatio = cpu.maxHealth > 0 ? (cpu.health / cpu.maxHealth) : 1;
+            const urgency = clamp((0.6 - hpRatio) / 0.3, 0, 1);
+            ultimateChance = (0.01 + 0.18 * urgency) * prefs.ultimateMult;
+            if (distance < 140) {
+                ultimateChance *= 0.55;
+            }
+        } else if (ultimateType === 'freezeStrike') {
+            inUltimateRange = distance <= 150 && !target.isJumping;
+            if (target.isBlocking) {
+                ultimateChance *= 0.45;
+            } else {
+                ultimateChance *= 1.18;
+            }
+        } else if (ultimateType === 'deathRay') {
+            if (target.isBlocking) {
+                ultimateChance *= 0.9;
+            } else {
+                ultimateChance *= 1.2;
+            }
+        }
+
+        if (ultimateIsZone && cpuKey === 'cecia') {
+            ultimateChance *= 1.25;
+        }
+
+        if (ultimateRefreshThrows && (cpu.throwAmmo || 0) <= 0) {
+            // Kenneth: ult becomes more valuable when it refills throws.
+            ultimateChance *= 1.7;
+        }
+
+        ultimateChance = clamp(ultimateChance, 0, 0.4);
+        if (canUltimate && inUltimateRange && rng() < ultimateChance) {
+            cpuPlan.attack = 'ultimate';
+            cpuPlan.attackFrames = 2;
+        }
+
+        // Ranged pressure (sim)
+        const canThrow = cpu.throwAmmo > 0 && !cpu.isAttacking && !cpu.isJumping && !cpuPlan.attack && prefs.throwMult > 0;
+        const throwMaxRange = prefs.throwMaxRange;
+        const inThrowRange = distance >= 140 && distance <= throwMaxRange;
+        if (canThrow && inThrowRange) {
+            const denom = Math.max(1, (throwMaxRange - 140));
+            const longRangeFactor = clamp((distance - 140) / denom, 0, 1);
+            const throwBias = profile.throwChance * (0.85 + 1.25 * longRangeFactor) * prefs.throwMult;
+            const throwChance = clamp(throwBias, 0, 0.85);
+            if (rng() < throwChance) {
+                cpuPlan.attack = 'throw';
+                cpuPlan.attackFrames = 3;
+            }
+        }
+
+        if (!cpuPlan.attack && !cpu.isAttacking && rng() < (profile.attackChance * prefs.aggressionMult) && distance < 185) {
             const roll = rng();
             if (roll < profile.throwChance && cpu.throwAmmo > 0) {
                 cpuPlan.attack = 'throw';
@@ -6044,9 +6235,15 @@ function updateCpuForSim(cpuPlan, cpu, target, profile, rng) {
             }
         }
 
-        if (distance > 210 && cpu.dashCooldown === 0 && rng() < profile.dashChance) {
+        if (distance > 210 && cpu.dashCooldown === 0 && rng() < (profile.dashChance * prefs.moveMult)) {
             const dashDirection = targetToRight ? 1 : -1;
             cpu.performDash(dashDirection * 15);
+        }
+
+        // Zoners/disruptors: if we're too close, sometimes dash away to reset spacing.
+        if ((cpuKey === 'kenneth' || cpuKey === 'gibson') && distance < (prefs.preferMinDistance - 25) && cpu.dashCooldown === 0 && rng() < (0.18 * prefs.moveMult)) {
+            const away = targetToRight ? -1 : 1;
+            cpu.performDash(away * 15);
         }
     }
 
@@ -6078,14 +6275,14 @@ function updateCpuForSim(cpuPlan, cpu, target, profile, rng) {
         } else if (cpuPlan.attack === 'kick') {
             setFighterControlForSim(cpu, c.kick, true);
         } else if (cpuPlan.attack === 'throw') {
+            cpu.facingRight = targetToRight;
             setFighterControlForSim(cpu, c.throw, true);
+        } else if (cpuPlan.attack === 'ultimate') {
+            cpu.facingRight = targetToRight;
+            setFighterControlForSim(cpu, c.ultimate, true);
         } else if (cpuPlan.attack === 'freefall') {
             setFighterControlForSim(cpu, c.down, true);
             setFighterControlForSim(cpu, c.kick, true);
-        }
-
-        if (cpu.ultimate >= cpu.maxUltimate && rng() < 0.08) {
-            setFighterControlForSim(cpu, c.ultimate, true);
         }
 
         cpuPlan.attackFrames -= 1;
