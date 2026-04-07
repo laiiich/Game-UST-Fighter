@@ -67,12 +67,19 @@ let waitingPlayer = null;
 io.on('connection', (socket) => {
   console.log('A user connected:', socket.id);
 
-  socket.on('joinMatchmaking', () => {
+  socket.on('joinMatchmaking', (payload) => {
+    const rawName = typeof payload?.username === 'string' ? payload.username : '';
+    const username = rawName.trim().slice(0, 16);
+    socket.username = username || null;
+
     if (waitingPlayer && waitingPlayer.id !== socket.id) {
       // Match found
       const roomName = `room_${socket.id}`;
       socket.join(roomName);
       waitingPlayer.join(roomName);
+
+      const p1Name = waitingPlayer.username || 'Player 1';
+      const p2Name = socket.username || 'Player 2';
       
       // Init room state
       io.roomsData = io.roomsData || {};
@@ -86,7 +93,8 @@ io.on('connection', (socket) => {
       waitingPlayer.emit('role', { isPlayer1: true });
       socket.emit('role', { isPlayer1: false });
 
-      io.to(roomName).emit('matchFound');
+      waitingPlayer.emit('matchFound', { myName: p1Name, opponentName: p2Name });
+      socket.emit('matchFound', { myName: p2Name, opponentName: p1Name });
       
       waitingPlayer = null;
     } else {
@@ -132,6 +140,18 @@ io.on('connection', (socket) => {
         socket.to(room).emit('opponentInput', data);
       }
     });
+  });
+
+  socket.on('gameOverAction', (data) => {
+    const roomName = socket.roomName;
+    if (!roomName) return;
+    socket.to(roomName).emit('gameOverAction', data);
+  });
+
+  socket.on('pauseToggle', (data) => {
+    const roomName = socket.roomName;
+    if (!roomName) return;
+    socket.to(roomName).emit('pauseToggle', data);
   });
 
   socket.on('disconnect', () => {
