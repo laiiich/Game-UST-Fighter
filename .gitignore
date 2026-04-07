@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+
+# Assignment handout (do not commit)
+Group Project.pdf

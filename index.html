@@ -14,14 +14,99 @@
             <div id="main-menu-screen" class="menu-screen active">
                 <h1 class="game-title">UST FIGHTER</h1>
                 <p class="game-subtitle">Street Fighter Style Game</p>
-                <div class="main-menu-buttons">
-                    <button class="start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
-                    <button class="start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
-                    <button class="start-btn" onclick="openTrainingSetup()">TRAINING</button>
-                    <button class="start-btn" onclick="openMultiplayerSetup()">MULTIPLAYERS</button>
-                    <button class="start-btn" onclick="openSettingsMenu(false)">SETTINGS</button>
-                    <button class="start-btn" onclick="openHelpMenu(false)">HELP</button>
-                    <button class="start-btn" onclick="openAboutMenu(false)">ABOUT US</button>
+
+                <div class="home-layout">
+                    <div class="home-col">
+                        <div class="home-card">
+                            <h2>Modes</h2>
+                            <div class="home-mode-grid">
+                                <button class="start-btn home-start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
+                                <button class="start-btn home-start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
+                                <button class="start-btn home-start-btn" onclick="openTrainingSetup()">TRAINING</button>
+                                <button class="start-btn home-start-btn" onclick="openMultiplayerMode()">MULTIPLAYER</button>
+                            </div>
+                            <p class="home-muted">Online multiplayer requires pairing first.</p>
+                        </div>
+
+                        <div class="home-card">
+                            <h2>Player Pair Up (Online)</h2>
+                            <div id="pair-status" class="home-muted">Status: idle</div>
+                            <div class="home-row">
+                                <button class="menu-secondary-btn" onclick="startPairUpFromHome()">JOIN MATCHMAKING</button>
+                                <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">CANCEL</button>
+                            </div>
+                        </div>
+
+                        <div class="home-card">
+                            <h2>Quick Menu</h2>
+                            <div class="home-quick-grid">
+                                <button class="menu-secondary-btn" onclick="openProjectDetailsMenu()">PROJECT DETAILS</button>
+                                <button class="menu-secondary-btn" onclick="openSettingsMenu(false)">SETTINGS</button>
+                                <button class="menu-secondary-btn" onclick="openHelpMenu(false)">HELP</button>
+                                <button class="menu-secondary-btn" onclick="openAboutMenu(false)">ABOUT</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="home-col">
+                        <div class="home-card">
+                            <h2>How To Play</h2>
+                            <ul class="home-list">
+                                <li><strong>Goal:</strong> reduce opponent HP to 0 (or higher HP at time-out).</li>
+                                <li><strong>Basics:</strong> move, block, dash, punch/kick/throw.</li>
+                                <li><strong>Ultimate:</strong> build meter by fighting, then use when full.</li>
+                                <li><strong>Cheat:</strong> press <strong>C</strong> (or <strong>F2</strong>) during a match.</li>
+                            </ul>
+                        </div>
+
+                        <div class="home-card" id="home-account-card">
+                            <h2>Account</h2>
+                            <div id="auth-status" class="home-muted">Not signed in.</div>
+
+                            <div id="auth-tabs" class="home-tabs" role="tablist" aria-label="Account tabs">
+                                <button id="auth-tab-login" type="button" class="home-tab active" role="tab" aria-selected="true" onclick="setAuthTab('login')">SIGN IN</button>
+                                <button id="auth-tab-register" type="button" class="home-tab" role="tab" aria-selected="false" onclick="setAuthTab('register')">REGISTER</button>
+                            </div>
+
+                            <div id="auth-pane-login" class="home-tab-pane active" role="tabpanel">
+                                <form id="login-form" class="home-form" onsubmit="handleLogin(event)">
+                                    <label>Username
+                                        <input id="login-username" type="text" autocomplete="username" required>
+                                    </label>
+                                    <label>Password
+                                        <input id="login-password" type="password" autocomplete="current-password" required>
+                                    </label>
+                                    <button type="submit" class="menu-secondary-btn">SIGN IN</button>
+                                    <div id="login-error" class="home-error" aria-live="polite"></div>
+                                </form>
+                            </div>
+
+                            <div id="auth-pane-register" class="home-tab-pane" role="tabpanel">
+                                <form id="register-form" class="home-form" onsubmit="handleRegister(event)">
+                                    <label>Username
+                                        <input id="register-username" type="text" autocomplete="username" placeholder="e.g. alice_01" required>
+                                    </label>
+                                    <label>Password
+                                        <input id="register-password" type="password" autocomplete="new-password" placeholder="min 4 chars" required>
+                                    </label>
+                                    <button type="submit" class="menu-secondary-btn">CREATE ACCOUNT</button>
+                                    <div id="register-error" class="home-error" aria-live="polite"></div>
+                                </form>
+                            </div>
+
+                            <div id="auth-signed-in-actions" class="home-row" style="display: none; margin-top: 10px;">
+                                <button type="button" class="menu-secondary-btn" onclick="handleLogout()">SIGN OUT</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="project-details-screen" class="menu-screen">
+                <h1 class="game-title small-title">PROJECT DETAILS</h1>
+                <div id="project-details-content" class="help-content"></div>
+                <div class="menu-row-buttons">
+                    <button class="menu-secondary-btn" onclick="closeProjectDetailsMenu()">BACK</button>
                 </div>
             </div>
 
@@ -452,6 +537,7 @@
     <div class="game-container" id="game-container" style="display: none;">
         <!-- Street Fighter Style UI Overlay -->
         <div class="sf-ui-overlay">
+            <div id="cheat-indicator" class="cheat-indicator" style="display: none;">CHEAT MODE</div>
             <!-- Player 1 HUD -->
             <div class="player-hud player1-hud">
                 <div class="portrait-container">
@@ -585,9 +671,19 @@
         </div>
 
         <!-- Game State Display -->
-        <div id="game-message" class="game-message"></div>
         <div id="training-stats-panel" class="training-stats-panel" style="display: none;"></div>
-        <div id="match-stats" class="match-stats" style="display: none;"></div>
+
+        <!-- Game Over Overlay (single layer) -->
+        <div id="game-over-overlay" class="game-over-overlay" style="display: none;">
+            <div class="game-over-panel">
+                <div id="game-message" class="game-message"></div>
+                <div id="match-stats" class="match-stats"></div>
+                <div id="game-over-buttons" class="game-over-buttons">
+                    <button class="game-over-btn" onclick="handleGameOverRestart()">RESTART</button>
+                    <button class="game-over-btn" onclick="handleGameOverBackToHome()">BACK TO HOME</button>
+                </div>
+            </div>
+        </div>
 
         <!-- In-game Pause Options -->
         <button id="pause-menu-toggle" class="pause-menu-toggle" onclick="openPauseMenu()">OPTIONS</button>
@@ -601,11 +697,6 @@
             </div>
         </div>
         
-        <!-- Game Over Buttons -->
-        <div id="game-over-buttons" class="game-over-buttons" style="display: none;">
-            <button class="game-over-btn" onclick="resetGame()">RESTART</button>
-            <button class="game-over-btn" onclick="backToMenu()">BACK TO MENU</button>
-        </div>
     </div>
 
     <script src="scripts/audioManager.js"></script>
