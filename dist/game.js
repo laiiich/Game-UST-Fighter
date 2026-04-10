@@ -172,17 +172,12 @@ function ensureLeaderboardEntry(board, username) {
 }
 
 function updateLeaderboardFromMatchStats() {
-    const users = loadUsers();
     const board = loadLeaderboard();
 
     const p1Name = normalizeUsername(matchStats.player1?.name);
     const p2Name = normalizeUsername(matchStats.player2?.name);
-    const p1Registered = !!(p1Name && users[p1Name]);
-    const p2Registered = !!(p2Name && users[p2Name]);
-
     const mark = (name, didWin, didLose, characterKey) => {
         if (!name) return;
-        if (!users[name]) return;
         const entry = ensureLeaderboardEntry(board, name);
         if (!entry) return;
         entry.matches += 1;
@@ -192,18 +187,29 @@ function updateLeaderboardFromMatchStats() {
         entry.lastCharacterKey = characterKey || null;
     };
 
+    const isRankableName = (name) => {
+        const n = String(name || '').trim();
+        if (!n) return false;
+        if (/^cpu\b/i.test(n)) return false;
+        if (/^player\s*1$/i.test(n)) return false;
+        if (/^player\s*2$/i.test(n)) return false;
+        if (/^you$/i.test(n)) return false;
+        if (/^opponent$/i.test(n)) return false;
+        return true;
+    };
+
     const w = matchStats.winner;
     if (w === 'player1') {
-        if (p1Registered) mark(p1Name, true, false, matchStats.player1.characterKey);
-        if (p2Registered) mark(p2Name, false, true, matchStats.player2.characterKey);
+        if (isRankableName(p1Name)) mark(p1Name, true, false, matchStats.player1.characterKey);
+        if (isRankableName(p2Name)) mark(p2Name, false, true, matchStats.player2.characterKey);
     } else if (w === 'player2') {
-        if (p1Registered) mark(p1Name, false, true, matchStats.player1.characterKey);
-        if (p2Registered) mark(p2Name, true, false, matchStats.player2.characterKey);
+        if (isRankableName(p1Name)) mark(p1Name, false, true, matchStats.player1.characterKey);
+        if (isRankableName(p2Name)) mark(p2Name, true, false, matchStats.player2.characterKey);
     } else if (w === 'cpu') {
-        if (p1Registered) mark(p1Name, false, true, matchStats.player1.characterKey);
+        if (isRankableName(p1Name)) mark(p1Name, false, true, matchStats.player1.characterKey);
     } else {
-        if (p1Registered) mark(p1Name, false, false, matchStats.player1.characterKey);
-        if (p2Registered) mark(p2Name, false, false, matchStats.player2.characterKey);
+        if (isRankableName(p1Name)) mark(p1Name, false, false, matchStats.player1.characterKey);
+        if (isRankableName(p2Name)) mark(p2Name, false, false, matchStats.player2.characterKey);
     }
 
     saveLeaderboard(board);
@@ -878,6 +884,7 @@ let onlinePlayerNumber = 1;
 let onlineMyName = null;
 let onlineOpponentName = null;
 let onlinePaused = false;
+let onlineRoundSeq = 0;
 
 const performanceTelemetry = {
     fps: 0,
@@ -888,6 +895,36 @@ const performanceTelemetry = {
 };
 
 const audioManager = new AudioManager(gameSettings);
+
+const MULTIPLAYER_INTERNAL_CONTROLS = {
+    player1: {
+        forward: 'mp_p1_forward',
+        back: 'mp_p1_back',
+        up: 'mp_p1_up',
+        down: 'mp_p1_down',
+        block: 'mp_p1_block',
+        punch: 'mp_p1_punch',
+        kick: 'mp_p1_kick',
+        throw: 'mp_p1_throw',
+        ultimate: 'mp_p1_ultimate'
+    },
+    player2: {
+        forward: 'mp_p2_forward',
+        back: 'mp_p2_back',
+        up: 'mp_p2_up',
+        down: 'mp_p2_down',
+        block: 'mp_p2_block',
+        punch: 'mp_p2_punch',
+        kick: 'mp_p2_kick',
+        throw: 'mp_p2_throw',
+        ultimate: 'mp_p2_ultimate'
+    }
+};
+
+function getMultiplayerEngineKey(playerRoleKey, action) {
+    const role = MULTIPLAYER_INTERNAL_CONTROLS[playerRoleKey];
+    return role ? role[action] : null;
+}
 
 function saveSettings() {
     try {
@@ -1106,6 +1143,7 @@ class Fighter {
         this.parryCooldownFrames = 0;
         this.parryCooldownDuration = 36;
         this.prevBlockKeyDown = false;
+        this.prevThrowKeyDown = false;
         this.baseBlockDamageReduction = 0.72;
         this.blockDamageReduction = this.baseBlockDamageReduction;
         
@@ -1676,6 +1714,9 @@ class Fighter {
         if (this.x > canvas.width - 50) this.x = canvas.width - 50;
 
         this.animationState = this.getAnimationState();
+
+        // Track per-frame throw input for edge-triggered throws.
+        this.prevThrowKeyDown = !!keys[this.controls.throw];
     }
 
     getAnimationState() {
@@ -1834,6 +1875,8 @@ class Fighter {
     checkAttacks() {
         const c = this.controls;
 
+        const throwPressed = !!keys[c.throw];
+
         if (this.frozenFrames > 0) return;
         
         if (this.isAttacking || this.isGuardBroken) return;
@@ -1861,7 +1904,7 @@ class Fighter {
         } else if (keys[c.kick]) {
             this.lastUsedSkill = 'kick';
             this.performAttack('kick', 18, 3.4, 30);
-        } else if (keys[c.throw]) {
+        } else if (throwPressed && !this.prevThrowKeyDown) {
             if (this.throwAmmo > 0) {
                 this.lastUsedSkill = 'throw';
                 this.performThrow();
@@ -4278,8 +4321,8 @@ function closeMatchStats() {
 }
 
 function createPlayers() {
-    const p1Controls = gameSettings.controls.player1;
-    const p2Controls = gameSettings.controls.player2;
+    const p1Controls = gameMode === 'multiplayer' ? MULTIPLAYER_INTERNAL_CONTROLS.player1 : gameSettings.controls.player1;
+    const p2Controls = gameMode === 'multiplayer' ? MULTIPLAYER_INTERNAL_CONTROLS.player2 : gameSettings.controls.player2;
     
     player1 = new Fighter(200, 0, gameSettings.player1Character, {
         isPlayer1: true,
@@ -4555,6 +4598,40 @@ function endRound() {
     gamePaused = false;
     closePauseMenu();
 
+    if (gameMode === 'multiplayer' && networkSocket && isOnlineHost && player1 && player2) {
+        const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
+        const payload = {
+            roundSeq: onlineRoundSeq,
+            x: myPlayer.x,
+            y: myPlayer.y,
+            vx: myPlayer.velocityX,
+            vy: myPlayer.velocityY,
+            hp: myPlayer.health,
+            ult: myPlayer.ultimate,
+            blockStamina: myPlayer.blockStamina,
+            blockCooldown: myPlayer.blockCooldown,
+            throwAmmo: myPlayer.throwAmmo,
+            facingRight: myPlayer.facingRight,
+            state: myPlayer.animationState,
+            sync: {
+                roundSeq: onlineRoundSeq,
+                p1Hp: player1.health,
+                p2Hp: player2.health,
+                p1Ult: player1.ultimate,
+                p2Ult: player2.ultimate,
+                p1BlockStamina: player1.blockStamina,
+                p2BlockStamina: player2.blockStamina,
+                p1BlockCooldown: player1.blockCooldown,
+                p2BlockCooldown: player2.blockCooldown,
+                p1ThrowAmmo: player1.throwAmmo,
+                p2ThrowAmmo: player2.throwAmmo,
+                time: gameTime,
+                roundOver: true
+            }
+        };
+        networkSocket.emit('playerState', payload);
+    }
+
     if (roundRevealTimeoutId) {
         clearTimeout(roundRevealTimeoutId);
         roundRevealTimeoutId = null;
@@ -4611,6 +4688,10 @@ function resetGame() {
     onlineRematchLocal = false;
     onlineRematchRemote = false;
 
+    if (gameMode === 'multiplayer') {
+        onlineRoundSeq += 1;
+    }
+
     player1.health = player1.maxHealth;
     player2.health = player2.maxHealth;
     player1.throwAmmo = player1.maxThrowAmmo;
@@ -4653,6 +4734,8 @@ function resetGame() {
     player2.parryCooldownFrames = 0;
     player1.prevBlockKeyDown = false;
     player2.prevBlockKeyDown = false;
+    player1.prevThrowKeyDown = false;
+    player2.prevThrowKeyDown = false;
     player1.isGuardBroken = false;
     player2.isGuardBroken = false;
     player1.guardBreakFrames = 0;
@@ -4726,6 +4809,7 @@ function backToMenu() {
     gameRunning = false;
     gamePaused = false;
     onlinePaused = false;
+    onlineRoundSeq = 0;
     gameTime = 99;
     ultimateHazards = [];
     
@@ -4845,7 +4929,7 @@ window.addEventListener('keydown', (e) => {
             }
             
             const myEngineKeyRole = onlinePlayerNumber === 2 ? 'player2' : 'player1';
-            const mappedKey = gameSettings.controls[myEngineKeyRole][action];
+            const mappedKey = getMultiplayerEngineKey(myEngineKeyRole, action);
             if (mappedKey) {
                 keys[mappedKey.toLowerCase()] = true;
                 keys[mappedKey] = true;
@@ -4883,7 +4967,11 @@ window.addEventListener('keydown', (e) => {
     
     // Reset game with R
     if (key === 'r' && roundOver) {
-        resetGame();
+        if (gameMode === 'multiplayer') {
+            handleGameOverRestart();
+        } else {
+            resetGame();
+        }
     }
 });
 
@@ -4898,7 +4986,7 @@ window.addEventListener('keyup', (e) => {
             networkSocket.emit('playerInput', { action, state: false });
             
             const myEngineKeyRole = onlinePlayerNumber === 2 ? 'player2' : 'player1';
-            const mappedKey = gameSettings.controls[myEngineKeyRole][action];
+            const mappedKey = getMultiplayerEngineKey(myEngineKeyRole, action);
             if (mappedKey) {
                 keys[mappedKey.toLowerCase()] = false;
                 keys[mappedKey] = false;
@@ -5323,12 +5411,16 @@ function updateGameState() {
             if (gameMode === 'multiplayer' && networkSocket) {
                 const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
                 const payload = {
+                    roundSeq: onlineRoundSeq,
                     x: myPlayer.x,
                     y: myPlayer.y,
                     vx: myPlayer.velocityX,
                     vy: myPlayer.velocityY,
                     hp: myPlayer.health,
                     ult: myPlayer.ultimate,
+                    blockStamina: myPlayer.blockStamina,
+                    blockCooldown: myPlayer.blockCooldown,
+                    throwAmmo: myPlayer.throwAmmo,
                     facingRight: myPlayer.facingRight,
                     state: myPlayer.animationState
                 };
@@ -5336,8 +5428,17 @@ function updateGameState() {
                 // Host sync: send both players' HP + timer.
                 if (isOnlineHost && player1 && player2) {
                     payload.sync = {
+                        roundSeq: onlineRoundSeq,
                         p1Hp: player1.health,
                         p2Hp: player2.health,
+                        p1Ult: player1.ultimate,
+                        p2Ult: player2.ultimate,
+                        p1BlockStamina: player1.blockStamina,
+                        p2BlockStamina: player2.blockStamina,
+                        p1BlockCooldown: player1.blockCooldown,
+                        p2BlockCooldown: player2.blockCooldown,
+                        p1ThrowAmmo: player1.throwAmmo,
+                        p2ThrowAmmo: player2.throwAmmo,
                         time: gameTime
                     };
                 }
@@ -6041,9 +6142,10 @@ function openMultiplayerSetup() {
     onlineRematchLocal = false;
     onlineRematchRemote = false;
     onlinePaused = false;
+    onlineRoundSeq = 0;
     
     statusText.textContent = `Connecting to matchmaking server as ${onlineMyName}...`;
-    networkSocket = io();
+    networkSocket = io({ transports: ['websocket'], upgrade: false });
 
     networkSocket.on('connect', () => {
         statusText.textContent = `Connected. Searching opponent for ${onlineMyName}...`;
@@ -6137,7 +6239,7 @@ function openMultiplayerSetup() {
         const { action, state } = data;
         const opponentEngineKeyRole = onlinePlayerNumber === 2 ? 'player1' : 'player2';
         const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
-        const engineKey = gameSettings.controls[opponentEngineKeyRole][action];
+        const engineKey = getMultiplayerEngineKey(opponentEngineKeyRole, action);
         
         if (engineKey) {
             keys[engineKey] = state;
@@ -6150,12 +6252,17 @@ function openMultiplayerSetup() {
     });
 
     networkSocket.on('opponentState', (data) => {
-        if (!gameRunning || roundOver) return;
+        if (roundOver) return;
+
+        // Drop stale packets from previous rounds so old HP doesn't overwrite a fresh reset.
+        if (gameMode === 'multiplayer' && typeof data?.roundSeq === 'number' && data.roundSeq !== onlineRoundSeq) {
+            return;
+        }
         const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
         if (targetOpponent) {
             // Apply soft lerp for visual smoothness on position
-            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.4);
-            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.4);
+            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.75);
+            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.75);
             targetOpponent.velocityX = data.vx;
             targetOpponent.velocityY = data.vy;
             targetOpponent.facingRight = data.facingRight;
@@ -6166,11 +6273,39 @@ function openMultiplayerSetup() {
                 const hpBar = onlinePlayerNumber === 2 ? 'player1-health' : 'player2-health';
                 document.getElementById(hpBar).style.width = Math.max(0, (targetOpponent.health / targetOpponent.maxHealth) * 100) + '%';
             }
+
+            if (typeof data.ult === 'number') {
+                targetOpponent.ultimate = clamp(data.ult, 0, targetOpponent.maxUltimate);
+                targetOpponent.gainUltimate(0);
+            }
+
+            if (typeof data.blockStamina === 'number') {
+                const incoming = clamp(data.blockStamina, 0, targetOpponent.maxBlockStamina);
+                // Avoid overriding every packet (causes "stepping" on remote HUD).
+                if (Math.abs(targetOpponent.blockStamina - incoming) > 6) {
+                    targetOpponent.blockStamina = incoming;
+                    if (typeof data.blockCooldown === 'number') {
+                        targetOpponent.blockCooldown = Math.max(0, data.blockCooldown);
+                    }
+                    targetOpponent.updateBlockStaminaDisplay();
+                }
+            }
+
+            if (typeof data.throwAmmo === 'number') {
+                const incomingAmmo = clamp(data.throwAmmo, 0, 99);
+                // Avoid fighting local simulation for discrete actions (throw) which can lead to double-decrement.
+                if (Math.abs(targetOpponent.throwAmmo - incomingAmmo) > 1) {
+                    targetOpponent.throwAmmo = incomingAmmo;
+                    const ammoId = targetOpponent.controls.isPlayer1 ? 'p1-throw-ammo' : 'p2-throw-ammo';
+                    const ammoNode = document.getElementById(ammoId);
+                    if (ammoNode) ammoNode.textContent = String(targetOpponent.throwAmmo);
+                }
+            }
         }
 
         // Host sync: apply authoritative HP + timer.
         if (data?.sync && player1 && player2) {
-            const { p1Hp, p2Hp, time } = data.sync;
+            const { p1Hp, p2Hp, p1Ult, p2Ult, p1BlockStamina, p2BlockStamina, p1BlockCooldown, p2BlockCooldown, p1ThrowAmmo, p2ThrowAmmo, time, roundOver: syncedRoundOver } = data.sync;
             if (typeof p1Hp === 'number') {
                 player1.health = clamp(p1Hp, 0, player1.maxHealth);
                 const bar = document.getElementById('player1-health');
@@ -6181,10 +6316,55 @@ function openMultiplayerSetup() {
                 const bar = document.getElementById('player2-health');
                 if (bar) bar.style.width = Math.max(0, (player2.health / player2.maxHealth) * 100) + '%';
             }
+
+            if (typeof p1Ult === 'number') {
+                player1.ultimate = clamp(p1Ult, 0, player1.maxUltimate);
+                player1.gainUltimate(0);
+            }
+            if (typeof p2Ult === 'number') {
+                player2.ultimate = clamp(p2Ult, 0, player2.maxUltimate);
+                player2.gainUltimate(0);
+            }
+
+            if (typeof p1BlockStamina === 'number') {
+                const incoming = clamp(p1BlockStamina, 0, player1.maxBlockStamina);
+                if (Math.abs(player1.blockStamina - incoming) > 6) {
+                    player1.blockStamina = incoming;
+                    if (typeof p1BlockCooldown === 'number') {
+                        player1.blockCooldown = Math.max(0, p1BlockCooldown);
+                    }
+                    player1.updateBlockStaminaDisplay();
+                }
+            }
+            if (typeof p2BlockStamina === 'number') {
+                const incoming = clamp(p2BlockStamina, 0, player2.maxBlockStamina);
+                if (Math.abs(player2.blockStamina - incoming) > 6) {
+                    player2.blockStamina = incoming;
+                    if (typeof p2BlockCooldown === 'number') {
+                        player2.blockCooldown = Math.max(0, p2BlockCooldown);
+                    }
+                    player2.updateBlockStaminaDisplay();
+                }
+            }
+
+            if (typeof p1ThrowAmmo === 'number') {
+                player1.throwAmmo = clamp(p1ThrowAmmo, 0, 99);
+                const node = document.getElementById('p1-throw-ammo');
+                if (node) node.textContent = String(player1.throwAmmo);
+            }
+            if (typeof p2ThrowAmmo === 'number') {
+                player2.throwAmmo = clamp(p2ThrowAmmo, 0, 99);
+                const node = document.getElementById('p2-throw-ammo');
+                if (node) node.textContent = String(player2.throwAmmo);
+            }
             if (typeof time === 'number') {
                 gameTime = time;
                 const t = document.getElementById('timer');
                 if (t) t.textContent = gameTime;
+            }
+
+            if (syncedRoundOver && !roundOver) {
+                endRound();
             }
         }
     });
