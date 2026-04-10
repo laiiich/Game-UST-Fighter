@@ -6145,7 +6145,7 @@ function openMultiplayerSetup() {
     onlineRoundSeq = 0;
     
     statusText.textContent = `Connecting to matchmaking server as ${onlineMyName}...`;
-    networkSocket = io();
+    networkSocket = io({ transports: ['websocket'], upgrade: false });
 
     networkSocket.on('connect', () => {
         statusText.textContent = `Connected. Searching opponent for ${onlineMyName}...`;
@@ -6261,8 +6261,8 @@ function openMultiplayerSetup() {
         const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
         if (targetOpponent) {
             // Apply soft lerp for visual smoothness on position
-            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.4);
-            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.4);
+            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.75);
+            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.75);
             targetOpponent.velocityX = data.vx;
             targetOpponent.velocityY = data.vy;
             targetOpponent.facingRight = data.facingRight;

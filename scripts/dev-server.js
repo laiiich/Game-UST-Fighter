@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { Server } = require('socket.io');
 
-const port = Number(process.env.PORT || 5173);
+const port = Number(process.env.PORT || 8000);
 const root = path.resolve(__dirname, '..');
 
 const mimeTypes = {

@@ -26,12 +26,9 @@ What is in the Home page:
 A Street-Fighter-style 2D fighting game with multiple characters, unique ultimates, throws/ammo, blocking/parries, and multiple modes (CPU, local 2P, training, online).
 
 ## How to play
-- Reduce the opponent’s HP using movement, blocking, basic attacks, throws, and ultimates.
-- Build Ultimate meter by fighting (then use it when full).
 
-## How to win/lose
+ URL: http://localhost:8000
 - Win by KO’ing the opponent, or by having higher HP when the timer runs out.
-
 ## Game over page
 The Game Over overlay shows:
 - Match result, mode, duration

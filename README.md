@@ -8,12 +8,12 @@ From this folder:
 
 ```bash
 npm install
-npm run start
+npm start
 ```
 
 Then open:
 
-- http://localhost:5173
+- http://localhost:8000
 
 Notes:
 - Online pairing requires the dev server above (for Socket.io).
@@ -55,8 +55,8 @@ After a match ends, the Game Over overlay shows:
 - **Overall ranking** table
 
 Ranking rules:
-- Only **registered accounts** are ranked.
 - Ranking data is stored in `localStorage`.
+- Names like `CPU`, `Player 1/2`, `You`, and `Opponent` are not ranked.
 
 ## Tests / Build
 
