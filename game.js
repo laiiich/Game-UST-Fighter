@@ -2091,7 +2091,7 @@ class Fighter {
     }
     
     performUltimate() {
-        audioManager.playUltimate();
+        audioManager.playUltimate(this.getCharacterAssetKey());
         recordUltimateUsed(this.controls.isPlayer1);
         const profile = this.getCharacterProfile();
         const ultimate = profile?.ultimate;

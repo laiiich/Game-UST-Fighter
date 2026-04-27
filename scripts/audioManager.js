@@ -11,8 +11,22 @@ class AudioManager {
             bgm: 'sound_assets/bgm/ust_anthem_game.m4a',
             jump: 'sound_assets/sound_effects/jump.mp3',
             hit: 'sound_assets/sound_effects/hit.mp3',
-            throw: 'sound_assets/sound_effects/throw.mp3',
-            ultimate: 'sound_assets/sound_effects/ultimate.mp3'
+            throw: 'sound_assets/sound_effects/throw.mp3'
+        };
+
+        this.ultimatePaths = {
+            desmond: 'sound_assets/sound_effects/ultimate/desmondUlt.mp3',
+            andrew: 'sound_assets/sound_effects/ultimate/andrewUlt.mp3',
+            gibson: 'sound_assets/sound_effects/ultimate/gibsonUlt.mp3',
+            kenneth: 'sound_assets/sound_effects/ultimate/kennethUlt.mp3',
+            cecia: 'sound_assets/sound_effects/ultimate/ceciaUlt.mp3',
+            raymond: 'sound_assets/sound_effects/ultimate/raymondUlt.mp3',
+            cindy: 'sound_assets/sound_effects/ultimate/cindyUlt.mp3',
+            dyy: 'sound_assets/sound_effects/ultimate/dyyUlt.mp3',
+            pearl: 'sound_assets/sound_effects/ultimate/pearlUlt.mp3',
+            dekai: 'sound_assets/sound_effects/ultimate/dekaiUlt.mp3',
+            ziyi: 'sound_assets/sound_effects/ultimate/ziyiUlt.mp3',
+            charles: 'sound_assets/sound_effects/ultimate/charlesUlt.mp3'
         };
 
         this.initializeAudioElements();
@@ -152,8 +166,32 @@ class AudioManager {
         this.playSfx('throw');
     }
 
-    playUltimate() {
-        this.playSfx('ultimate');
+    playUltimate(characterKey) {
+        const key = String(characterKey || '').trim().toLowerCase();
+        const mappedPath = this.ultimatePaths[key];
+
+        if (mappedPath) {
+            const sfxAudio = new Audio(mappedPath);
+            sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume));
+            sfxAudio.playbackRate = 1;
+            sfxAudio.preload = 'auto';
+            sfxAudio.currentTime = 0;
+            sfxAudio.play().catch(() => {
+                // Ignore blocked SFX playback errors.
+            });
+            return;
+        }
+
+        const fallbackPath = this.ultimatePaths.desmond;
+        if (!fallbackPath) return;
+        const sfxAudio = new Audio(fallbackPath);
+        sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume));
+        sfxAudio.playbackRate = 1;
+        sfxAudio.preload = 'auto';
+        sfxAudio.currentTime = 0;
+        sfxAudio.play().catch(() => {
+            // Ignore blocked SFX playback errors.
+        });
     }
 }
 
