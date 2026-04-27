@@ -685,7 +685,22 @@
             </div>
         </div>
 
+        <div id="training-character-modal" class="training-character-modal" style="display: none;">
+            <div class="training-character-modal-content">
+                <h2>TRAINING CHARACTER SELECT</h2>
+                <label for="training-p1-select">Player Character</label>
+                <select id="training-p1-select"></select>
+                <label for="training-p2-select">Dummy Character</label>
+                <select id="training-p2-select"></select>
+                <div class="training-character-modal-actions">
+                    <button class="menu-secondary-btn" onclick="applyTrainingCharacterReselect()">APPLY & RESTART</button>
+                    <button class="menu-secondary-btn" onclick="closeTrainingCharacterReselect()">CANCEL</button>
+                </div>
+            </div>
+        </div>
+
         <!-- In-game Pause Options -->
+        <button id="training-reselect-toggle" class="training-reselect-toggle" onclick="openTrainingCharacterReselect()" style="display: none;">RESELECT CHARACTERS</button>
         <button id="pause-menu-toggle" class="pause-menu-toggle" onclick="openPauseMenu()">OPTIONS</button>
         <div id="pause-menu" class="pause-menu" style="display: none;">
             <div class="pause-menu-content">

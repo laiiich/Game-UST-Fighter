@@ -1046,6 +1046,91 @@ function toggleTrainingDamageStats(enabled) {
     renderTrainingStatsPanel();
 }
 
+function populateTrainingCharacterSelects() {
+    const p1Select = document.getElementById('training-p1-select');
+    const p2Select = document.getElementById('training-p2-select');
+    if (!p1Select || !p2Select) return;
+
+    const characters = Object.keys(CHARACTER_PROFILES);
+    const optionMarkup = characters
+        .map(key => {
+            const profile = CHARACTER_PROFILES[key];
+            const label = profile?.displayName || key;
+            return `<option value="${key}">${label}</option>`;
+        })
+        .join('');
+
+    p1Select.innerHTML = optionMarkup;
+    p2Select.innerHTML = optionMarkup;
+    p1Select.value = gameSettings.player1Character;
+    p2Select.value = gameSettings.player2Character;
+}
+
+function swapTrainingCharacters() {
+    if (gameMode !== 'training') return;
+
+    const currentPlayer = gameSettings.player1Character;
+    gameSettings.player1Character = gameSettings.player2Character;
+    gameSettings.player2Character = currentPlayer;
+
+    saveSettings();
+    applySavedMenuSelections();
+}
+
+function openTrainingCharacterReselect() {
+    if (gameMode !== 'training' || !gameRunning || roundOver) return;
+
+    const modal = document.getElementById('training-character-modal');
+    if (!modal) return;
+
+    populateTrainingCharacterSelects();
+    modal.style.display = 'flex';
+    closePauseMenu();
+    gamePaused = true;
+}
+
+function closeTrainingCharacterReselect() {
+    const modal = document.getElementById('training-character-modal');
+    if (!modal) return;
+
+    modal.style.display = 'none';
+    gamePaused = false;
+}
+
+function applyTrainingCharacterReselect() {
+    if (gameMode !== 'training') return;
+
+    const p1Select = document.getElementById('training-p1-select');
+    const p2Select = document.getElementById('training-p2-select');
+    if (!p1Select || !p2Select) return;
+
+    const p1Character = p1Select.value;
+    const p2Character = p2Select.value;
+    if (!CHARACTER_PROFILES[p1Character] || !CHARACTER_PROFILES[p2Character]) return;
+
+    gameSettings.player1Character = p1Character;
+    gameSettings.player2Character = p2Character;
+    saveSettings();
+    applySavedMenuSelections();
+
+    closeTrainingCharacterReselect();
+    startTrainingGame();
+}
+
+function dismissTrainingCharacterReselectModal() {
+    const modal = document.getElementById('training-character-modal');
+    if (!modal) return;
+    modal.style.display = 'none';
+}
+
+function updateTrainingReselectInMatchButton() {
+    const button = document.getElementById('training-reselect-toggle');
+    if (!button) return;
+
+    const visible = gameMode === 'training' && gameRunning && !roundOver;
+    button.style.display = visible ? 'block' : 'none';
+}
+
 function resetPerformanceTelemetry() {
     performanceTelemetry.fps = 0;
     performanceTelemetry.smoothedFps = 0;
@@ -4824,6 +4909,8 @@ function endRound() {
     gameRunning = false;
     gamePaused = false;
     closePauseMenu();
+    dismissTrainingCharacterReselectModal();
+    updateTrainingReselectInMatchButton();
 
     if (gameMode === 'multiplayer' && networkSocket && isOnlineHost && player1 && player2) {
         const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
@@ -4977,6 +5064,8 @@ function resetGame() {
     roundOver = false;
     gamePaused = false;
     resetMapEvents();
+    dismissTrainingCharacterReselectModal();
+    updateTrainingReselectInMatchButton();
     
     // Clear all projectiles and effects
     projectiles = [];
@@ -5052,6 +5141,8 @@ function backToMenu() {
     const statsDiv = document.getElementById('match-stats');
     if (statsDiv) statsDiv.innerHTML = '';
     renderTrainingStatsPanel();
+    dismissTrainingCharacterReselectModal();
+    updateTrainingReselectInMatchButton();
     clearCpuInputs();
 }
 
@@ -7283,6 +7374,8 @@ function startGame() {
     document.getElementById('pause-menu').style.display = 'none';
     gamePaused = false;
     onlinePaused = false;
+    dismissTrainingCharacterReselectModal();
+    updateTrainingReselectInMatchButton();
     
     // Wait for browser to render the game container before resizing canvas
     requestAnimationFrame(() => {
@@ -7300,6 +7393,8 @@ function startGame() {
         roundOver = false;
         gamePaused = false;
         onlinePaused = false;
+        dismissTrainingCharacterReselectModal();
+        updateTrainingReselectInMatchButton();
         
         // Clear all projectiles and effects
         projectiles = [];
@@ -8478,6 +8573,8 @@ window.addEventListener('DOMContentLoaded', () => {
     renderProgressSummary();
     renderPerformanceReport();
     renderTrainingStatsPanel();
+    dismissTrainingCharacterReselectModal();
+    updateTrainingReselectInMatchButton();
     
     // Set default preview images
     setTimeout(() => {

@@ -1394,6 +1394,83 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
+.training-reselect-toggle {
+    position: fixed;
+    bottom: 16px;
+    right: 132px;
+    z-index: 120;
+    padding: 10px 18px;
+    border: 2px solid #4fc3f7;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #4fc3f7;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.training-reselect-toggle:hover {
+    border-color: #ffd700;
+    color: #ffd700;
+}
+
+.training-character-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 132;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.78);
+}
+
+.training-character-modal-content {
+    width: min(430px, 92%);
+    background: rgba(0, 0, 0, 0.92);
+    border: 3px solid #4fc3f7;
+    border-radius: 14px;
+    padding: 18px;
+    display: grid;
+    gap: 10px;
+}
+
+.training-character-modal-content h2 {
+    color: #4fc3f7;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+.training-character-modal-content label {
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.training-character-modal-content select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 2px solid rgba(79, 195, 247, 0.6);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.training-character-modal-content option {
+    color: #111;
+}
+
+.training-character-modal-actions {
+    margin-top: 6px;
+    display: grid;
+    gap: 10px;
+}
+
+.training-character-modal-actions .menu-secondary-btn {
+    width: 100%;
+    margin-top: 0;
+}
+
 .pause-menu {
     position: absolute;
     inset: 0;
@@ -1482,6 +1559,17 @@ body {
 
     .timer-container {
         text-align: center;
+    }
+
+    .training-reselect-toggle,
+    .pause-menu-toggle {
+        bottom: 10px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+
+    .training-reselect-toggle {
+        right: 108px;
     }
 
     .pause-menu-toggle {
