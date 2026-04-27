@@ -613,10 +613,10 @@ const CHARACTER_PROFILES = {
             name: 'Beam Storm',
             effectVariant: 'gouken-ki',
             type: 'deathRay',
-            damage: 40,
+            damage: 16,
             beamLength: 450,
             beamWidth: 100,
-            beamTicks: 5,
+            beamTicks: 4,
             tickIntervalFrames: 4,
             startupFrames: 6,
             recoveryFrames: 18,
@@ -627,19 +627,25 @@ const CHARACTER_PROFILES = {
     gibson: {
         displayName: 'Gibson',
         intro: 'A nimble ninja who strikes and vanishes like the wind, specializing in disruption.',
-        perkText: 'Passive [Gale Step]: Movement speed is 20% higher than other fighters.',
+        perkText: 'Passive [Gravity Field]: A gravitational field surrounds Gibson and steadily damages nearby opponents.',
         perk: {
-            moveSpeedMultiplier: 1.25
+            moveSpeedMultiplier: 1.25,
+            gravityFieldRadius: 145,
+            gravityFieldDamage: 1.4,
+            gravityFieldTickFrames: 18,
+            gravityFieldPullStrength: 0.45
         },
         ultimate: {
-            name: 'Wind Domain',
+            name: 'Gravity Domain',
             effectVariant: 'wind-domain',
             type: 'aura',
-            kind: 'windDomain',
-            durationFrames: 250,
-            radius: 150,
-            tickIntervalFrames: 15,
-            damagePerTick: 3,
+            kind: 'aura',
+            durationFrames: 300,
+            radius: 190,
+            tickIntervalFrames: 12,
+            damagePerTick: 5,
+            pullStrength: 1.15,
+            pullRadius: 260,
             applySlowPercent: 0.2,
             applySlowFrames: 20
         }
@@ -651,19 +657,20 @@ const CHARACTER_PROFILES = {
         perk: {
             maxThrowAmmo: 5,
             projectileSpeedMultiplier: 1.75,
-            throwDamageMultiplier: 2.6,
+            throwDamageMultiplier: 2.2,
             maxHealthMultiplier: 1.06,
             defenseMultiplier: 1.06
         },
         ultimate: {
             name: 'All-Out Barrage',
-            effectVariant: 'missile-barrage',
+            effectVariant: 'kenneth-reload',
             type: 'missileBarrage',
             missileCount: 5,
-            missileDamage: 16,
+            missileDamage: 13,
             missileSpeedMultiplier: 2.5,
             homingStrength: 0.15,
             recoveryFrames: 14,
+            onlyResetProjectileCount: true,
             refreshThrows: true
         }
     },
@@ -690,27 +697,20 @@ const CHARACTER_PROFILES = {
     raymond: {
         displayName: 'Raymond',
         intro: 'A steady monk who neutralizes pressure and answers with a lethal burst.',
-        perkText: 'Passive [Qi Guard]: Successfully blocking or parrying charges Qi, making your next attack deal double damage. Slightly higher max HP and defense.',
+        perkText: 'Passive [Qi Guard]: Raymond has a larger shield and heals a little while blocking. Successfully blocking or parrying charges Qi, making your next attack deal double damage.',
         perk: {
             qiGuard: true,
             maxHealthMultiplier: 1.1,
-            defenseMultiplier: 1.1
+            defenseMultiplier: 1.1,
+            maxBlockStamina: 130,
+            blockHealPerFrame: 0.2
         },
         ultimate: {
-            name: 'Explosive Palm',
-            effectVariant: 'gouken-ki',
-            type: 'melee',
-            damage: 30,
-            range: 115,
-            startupFrames: 5,
-            activeFrames: 14,
-            recoveryFrames: 10,
-            hitStunFrames: 24,
-            knockbackX: 14,
-            launchY: -8,
-            invulnerableOnHit: 14,
-            breakGuardOnBlock: true,
-            forceGuardBreak: true
+            name: 'Infinite Shield',
+            effectVariant: 'shield_buff',
+            type: 'shieldLock',
+            durationFrames: 300,
+            recoveryFrames: 12
         }
     },
     cindy: {
@@ -815,26 +815,24 @@ const CHARACTER_PROFILES = {
     ziyi: {
         displayName: 'Ziyi',
         intro: 'A mysterious martial artist who excels at mirroring and countering enemy techniques.',
-        perkText: 'Passive [Late-but-First]: If you counterattack within 0.5 seconds after being hit, that counterattack is guaranteed to crit.',
+        perkText: 'Passive [Rebound Shot]: Ziyi\'s projectiles keep flying until they hit the opponent and bounce off walls instead of disappearing.',
         perk: {
-            counterCritWindowFrames: 40,
-            counterCritMultiplier: 2
+            projectileBounceUntilHit: true,
+            projectileBounceOnWalls: true
         },
         ultimate: {
-            name: 'Phantom Clone',
+            name: 'Twin Rebound',
             effectVariant: 'phantom-clone',
-            type: 'phantomClone',
-            damage: 15,
-            range: 120,
-            startupFrames: 4,
-            activeFrames: 18,
-            recoveryFrames: 14,
-            hitStunFrames: 18,
-            knockbackX: 12,
-            launchY: -8,
-            invulnerableOnHit: 12,
-            mimicBonusDamage: 8,
-            missDamage: 6
+            type: 'projectileBarrage',
+            projectileCount: 2,
+            spawnFromEdges: true,
+            projectileDamage: 20,
+            projectileSpeedMultiplier: 1.15,
+            projectileRadius: 26,
+            projectileDrawRadius: 68,
+            bounceOnWalls: true,
+            persistentUntilHit: true,
+            recoveryFrames: 16
         }
     }
 };
@@ -1207,6 +1205,17 @@ class Fighter {
         this.superArmor = false;
         this.regenPercent = 0;
         this.regenIntervalFrames = 0;
+        this.blockHealPerFrame = 0;
+        this.gravityFieldRadius = 0;
+        this.gravityFieldDamage = 0;
+        this.gravityFieldTickFrames = 0;
+        this.gravityFieldPullStrength = 0;
+        this.gravityFieldPullRadius = 0;
+        this.shieldLockedFrames = 0;
+        this.shieldDisabledFrames = 0;
+        this.infiniteShieldFrames = 0;
+        this.projectileBounceUntilHit = false;
+        this.projectileBounceOnWalls = false;
 
         // Runtime status effects
         this.poisonFramesRemaining = 0;
@@ -1235,6 +1244,7 @@ class Fighter {
 
         this.freezeStrikeArmedFrames = 0;
         this.freezeStrikeFreezeFrames = 0;
+        this.gravityFieldTickCounter = 0;
 
         // Attack pacing
         this.attackCooldownFrames = 0;
@@ -1286,6 +1296,8 @@ class Fighter {
         this.blockDamageReduction = this.baseBlockDamageReduction;
         this.blockDepletionRate = this.baseBlockDepletionRate;
         this.blockRecoveryRate = this.baseBlockRecoveryRate;
+        this.maxBlockStamina = 100;
+        this.blockStamina = Math.min(this.blockStamina, this.maxBlockStamina);
         this.dashSpeedMultiplier = 1;
         this.projectileSpeedMultiplier = 1;
         this.ultimateGainMultiplier = 1;
@@ -1312,6 +1324,17 @@ class Fighter {
         this.superArmor = false;
         this.regenPercent = 0;
         this.regenIntervalFrames = 0;
+        this.blockHealPerFrame = 0;
+        this.gravityFieldRadius = 0;
+        this.gravityFieldDamage = 0;
+        this.gravityFieldTickFrames = 0;
+        this.gravityFieldPullStrength = 0;
+        this.gravityFieldPullRadius = 0;
+        this.shieldLockedFrames = 0;
+        this.shieldDisabledFrames = 0;
+        this.infiniteShieldFrames = 0;
+        this.projectileBounceUntilHit = false;
+        this.projectileBounceOnWalls = false;
 
         const perk = profile?.perk || {};
         if (typeof perk.blockDamageReduction === 'number') {
@@ -1351,6 +1374,13 @@ class Fighter {
         if (typeof perk.maxThrowAmmo === 'number') {
             this.maxThrowAmmo = Math.max(1, Math.floor(perk.maxThrowAmmo));
             this.throwAmmo = this.maxThrowAmmo;
+        }
+        if (typeof perk.maxBlockStamina === 'number') {
+            this.maxBlockStamina = Math.max(1, Math.floor(perk.maxBlockStamina));
+            this.blockStamina = this.maxBlockStamina;
+        }
+        if (typeof perk.blockHealPerFrame === 'number') {
+            this.blockHealPerFrame = Math.max(0, perk.blockHealPerFrame);
         }
         if (typeof perk.lifestealPercent === 'number') {
             this.lifestealPercent = Math.max(0, perk.lifestealPercent);
@@ -1393,8 +1423,30 @@ class Fighter {
             this.regenIntervalFrames = Math.max(0, Math.floor(perk.regenIntervalFrames));
             this.regenTickFrames = this.regenIntervalFrames;
         }
+        if (typeof perk.gravityFieldRadius === 'number') {
+            this.gravityFieldRadius = Math.max(0, perk.gravityFieldRadius);
+        }
+        if (typeof perk.gravityFieldDamage === 'number') {
+            this.gravityFieldDamage = Math.max(0, perk.gravityFieldDamage);
+        }
+        if (typeof perk.gravityFieldTickFrames === 'number') {
+            this.gravityFieldTickFrames = Math.max(1, Math.floor(perk.gravityFieldTickFrames));
+        }
+        if (typeof perk.gravityFieldPullStrength === 'number') {
+            this.gravityFieldPullStrength = Math.max(0, perk.gravityFieldPullStrength);
+        }
+        if (typeof perk.gravityFieldPullRadius === 'number') {
+            this.gravityFieldPullRadius = Math.max(0, perk.gravityFieldPullRadius);
+        }
+        if (perk.projectileBounceUntilHit) {
+            this.projectileBounceUntilHit = true;
+        }
+        if (perk.projectileBounceOnWalls) {
+            this.projectileBounceOnWalls = true;
+        }
 
         // Apply base stat scaling
+        this.gravityFieldTickCounter = 0;
         this.maxHealth = Math.round(100 * this.maxHealthMultiplier);
         this.health = this.maxHealth;
     }
@@ -1576,9 +1628,13 @@ class Fighter {
                 this.isDashing = false;
             }
         }
+
+        if (this.shieldLockedFrames > 0) this.shieldLockedFrames--;
+        if (this.shieldDisabledFrames > 0) this.shieldDisabledFrames--;
+        if (this.infiniteShieldFrames > 0) this.infiniteShieldFrames--;
         
         // Update block stamina
-        if (this.isBlocking && this.blockStamina > 0) {
+        if (this.isBlocking && this.blockStamina > 0 && this.infiniteShieldFrames <= 0) {
             // Deplete stamina while blocking
             this.blockStamina -= this.blockDepletionRate;
             if (this.blockStamina < 0) {
@@ -1593,6 +1649,10 @@ class Fighter {
             if (this.blockStamina > this.maxBlockStamina) {
                 this.blockStamina = this.maxBlockStamina;
             }
+        }
+
+        if (this.isBlocking && this.blockHealPerFrame > 0) {
+            this.heal(this.blockHealPerFrame);
         }
         
         // Update block stamina display
@@ -1762,6 +1822,11 @@ class Fighter {
             this.isBlocking = false;
             return;
         }
+
+        if (this.shieldDisabledFrames > 0) {
+            this.isBlocking = false;
+            return;
+        }
         
         // Check for blocking - only if stamina available and not in cooldown
         const blockKeyPressed = this.isBlockInputPressed();
@@ -1922,6 +1987,8 @@ class Fighter {
         const direction = this.facingRight ? 1 : -1;
         const startX = this.x + (direction * 40);
         const startY = this.y - this.bodyHeight - this.legLength / 2;
+        const characterKey = this.getCharacterAssetKey();
+        const isReboundProjectile = characterKey === 'ziyi' && (this.projectileBounceUntilHit || this.projectileBounceOnWalls);
         
         const projectile = new Projectile(
             startX, 
@@ -1929,8 +1996,14 @@ class Fighter {
             direction, 
             8 * this.throwDamageMultiplier, 
             this.controls.isPlayer1,
-            this.getCharacterAssetKey(),
-            this.projectileSpeedMultiplier
+            characterKey,
+            this.projectileSpeedMultiplier,
+            isReboundProjectile ? {
+                radius: 22,
+                drawRadius: 48,
+                bounceOnWalls: true,
+                persistUntilHit: true
+            } : null
         );
         projectiles.push(projectile);
         
@@ -2053,6 +2126,11 @@ class Fighter {
             return;
         }
 
+        if (ultimate?.type === 'shieldLock') {
+            this.performShieldLockUltimate(ultimate);
+            return;
+        }
+
         if (ultimate?.type === 'missileBarrage') {
             this.performMissileBarrageUltimate(ultimate);
             return;
@@ -2129,21 +2207,32 @@ class Fighter {
 
     performProjectileBarrageUltimate(ultimateProfile) {
         const direction = this.facingRight ? 1 : -1;
-        const startX = this.x + (direction * 44);
         const centerY = this.y - this.bodyHeight - this.legLength * 0.5;
         const offsets = [-26, 0, 26];
         const count = Math.max(1, Math.min(offsets.length, ultimateProfile.projectileCount ?? 3));
+        const spawnFromEdges = !!ultimateProfile.spawnFromEdges;
 
         for (let i = 0; i < count; i++) {
+            const startX = spawnFromEdges
+                ? (i % 2 === 0 ? 24 : canvas.width - 24)
+                : this.x + (direction * 44);
+            const projectileDirection = spawnFromEdges ? (i % 2 === 0 ? 1 : -1) : direction;
+            const projectileY = spawnFromEdges ? centerY : centerY + offsets[i];
             const projectile = new Projectile(
                 startX,
-                centerY + offsets[i],
-                direction,
+                projectileY,
+                projectileDirection,
                 ultimateProfile.projectileDamage ?? 7,
                 this.controls.isPlayer1,
                 this.getCharacterAssetKey(),
                 (ultimateProfile.projectileSpeedMultiplier ?? 1.5) * this.projectileSpeedMultiplier,
-                { noUltimateGain: true }
+                {
+                    noUltimateGain: true,
+                    radius: ultimateProfile.projectileRadius ?? 20,
+                    drawRadius: ultimateProfile.projectileDrawRadius ?? 45,
+                    bounceOnWalls: !!ultimateProfile.bounceOnWalls,
+                    persistUntilHit: !!ultimateProfile.persistentUntilHit
+                }
             );
             pushCapped(projectiles, projectile, 24);
         }
@@ -2176,6 +2265,44 @@ class Fighter {
         const effectX = this.x + (this.facingRight ? 50 : -50);
         const effectY = this.y - this.bodyHeight;
         pushCapped(hitEffects, new UltimateEffect(effectX, effectY, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+    }
+
+    performShieldLockUltimate(ultimateProfile) {
+        const durationFrames = Math.max(1, ultimateProfile.durationFrames ?? 300);
+        const recoveryFrames = ultimateProfile.recoveryFrames ?? 12;
+        const opponent = this.controls.isPlayer1 ? player2 : player1;
+
+        this.infiniteShieldFrames = durationFrames;
+        if (opponent) {
+            opponent.shieldDisabledFrames = durationFrames;
+            opponent.isBlocking = false;
+        }
+
+        this.isAttacking = true;
+        this.currentAttack = {
+            type: 'ultimate-shield-lock',
+            damage: 0,
+            range: 0,
+            active: false,
+            startupFrames: 0,
+            activeFrames: 0,
+            recoveryFrames,
+            totalFrames: recoveryFrames,
+            activeStartFrame: 0,
+            activeEndFrame: 0,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0
+        };
+        this.attackFrame = 0;
+        this.attackDuration = recoveryFrames;
+        this.attackCooldownFrames = Math.max(14, recoveryFrames);
+
+        this.ultimate = 0;
+        this.gainUltimate(0);
+
+        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
     }
 
     performAerialRushUltimate(ultimateProfile) {
@@ -2400,7 +2527,9 @@ class Fighter {
             forceGuardBreak: !!ultimateProfile.forceGuardBreak,
             breakGuardOnBlock: !!ultimateProfile.breakGuardOnBlock,
             applySlowPercent: ultimateProfile.applySlowPercent,
-            applySlowFrames: ultimateProfile.applySlowFrames
+            applySlowFrames: ultimateProfile.applySlowFrames,
+            pullStrength: ultimateProfile.pullStrength,
+            pullRadius: ultimateProfile.pullRadius
         }, MAX_ULTIMATE_HAZARDS);
 
         const recoveryFrames = ultimateProfile.recoveryFrames ?? 22;
@@ -2436,27 +2565,34 @@ class Fighter {
         const target = this.controls.isPlayer1 ? player2 : player1;
         const count = Math.max(1, ultimateProfile.missileCount ?? 5);
         const baseY = this.y - this.bodyHeight - this.legLength * 0.6;
+        const resetOnly = !!ultimateProfile.onlyResetProjectileCount;
 
-        for (let i = 0; i < count; i++) {
-            const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 16;
-            const missile = new Projectile(
-                this.x + direction * 44,
-                baseY + spread,
-                direction,
-                ultimateProfile.missileDamage ?? 6,
-                this.controls.isPlayer1,
-                this.getCharacterAssetKey(),
-                (ultimateProfile.missileSpeedMultiplier ?? 1.2) * this.projectileSpeedMultiplier,
-                {
-                    homingTarget: target,
-                    homingStrength: ultimateProfile.homingStrength ?? 0.08,
-                    radius: 16,
-                    isMissile: true,
-                    vfxTrailKey: 'missile_trail',
-                    noUltimateGain: true
+        if (!resetOnly) {
+            for (let i = 0; i < count; i++) {
+                const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 16;
+                const missile = new Projectile(
+                    this.x + direction * 44,
+                    baseY + spread,
+                    direction,
+                    ultimateProfile.missileDamage ?? 6,
+                    this.controls.isPlayer1,
+                    this.getCharacterAssetKey(),
+                    (ultimateProfile.missileSpeedMultiplier ?? 1.2) * this.projectileSpeedMultiplier,
+                    {
+                        homingTarget: target,
+                        homingStrength: ultimateProfile.homingStrength ?? 0.08,
+                        radius: 16,
+                        isMissile: true,
+                        vfxTrailKey: 'missile_trail',
+                        noUltimateGain: true
+                    }
+                );
+                if (this.getCharacterAssetKey() === 'ziyi' && (this.projectileBounceUntilHit || this.projectileBounceOnWalls)) {
+                    missile.bounceOnWalls = true;
+                    missile.persistUntilHit = true;
                 }
-            );
-            pushCapped(projectiles, missile, 60);
+                pushCapped(projectiles, missile, 60);
+            }
         }
 
         if (ultimateProfile.refreshThrows) {
@@ -2827,7 +2963,7 @@ class Fighter {
     }
 
     canBlockAttack(attackerX) {
-        if (this.isJumping || this.blockCooldown > 0 || this.blockStamina <= 0) {
+        if (this.isJumping || this.blockCooldown > 0 || this.blockStamina <= 0 || this.shieldDisabledFrames > 0) {
             return false;
         }
 
@@ -4351,6 +4487,7 @@ function createPlayers() {
     });
 
     cpuPlan = null;
+    resetMapEvents();
 }
 
 // Game State
@@ -4365,11 +4502,80 @@ const gameFrameFx = {
     shakeMagnitude: 0
 };
 
+const MAP_EVENT_TRIGGER_TO_LEVEL = {
+    90: 1,
+    60: 2,
+    30: 3
+};
+
+function createMapEventState() {
+    return {
+        triggered: {
+            90: false,
+            60: false,
+            30: false
+        },
+        active: false,
+        kind: null,
+        level: 0,
+        durationMs: 0,
+        remainingMs: 0,
+
+        windDirection: 1,
+        windSpeedPerFrame: 0,
+        windVisualPhase: 0,
+
+        sundialDamage: 0,
+        sundialTickMs: 0,
+        sundialNextTickP1: 0,
+        sundialNextTickP2: 0,
+
+        darknessMaxAlpha: 0,
+
+        stars: [],
+        starSpawnMs: 0,
+        starSpawnIntervalMs: 280,
+        starTargetCount: 0,
+        starFallSpeed: 6
+    };
+}
+
+let mapEventState = createMapEventState();
+
+function clearActiveMapEvent() {
+    mapEventState.active = false;
+    mapEventState.kind = null;
+    mapEventState.level = 0;
+    mapEventState.durationMs = 0;
+    mapEventState.remainingMs = 0;
+    mapEventState.windSpeedPerFrame = 0;
+    mapEventState.sundialDamage = 0;
+    mapEventState.darknessMaxAlpha = 0;
+    mapEventState.stars.length = 0;
+    mapEventState.starSpawnMs = 0;
+}
+
+function resetMapEvents() {
+    mapEventState = createMapEventState();
+}
+
+function getSundialBirdArea() {
+    return {
+        x: canvas.width * 0.5,
+        y: getGroundY() - 145,
+        radius: 44
+    };
+}
+
 // Timer
 setInterval(() => {
     if (gameRunning && !roundOver && !gamePaused && gameMode !== 'training' && !isBalanceSimulationRunning) {
+        if (gameMode === 'multiplayer' && !isOnlineHost) {
+            return;
+        }
         gameTime--;
         document.getElementById('timer').textContent = gameTime;
+        maybeTriggerMapEventByTimer(gameTime);
         
         if (gameTime <= 0) {
             endRound();
@@ -4378,7 +4584,7 @@ setInterval(() => {
 }, 1000);
 
 // Collision Detection
-function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
+function triggerCombatFeedback(outcome, attacker, defender, baseAttackType, options = {}) {
     const kind = outcome?.result;
     if (!kind || kind === 'ignored') return;
 
@@ -4386,40 +4592,51 @@ function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
     const hitY = outcome.hitY ?? (defender.y - defender.bodyHeight);
     const amount = outcome.damage ?? 0;
     const perfScale = gameSettings.performanceMode ? 0.7 : 1;
+    const suppressHitVfx = !!options.suppressHitVfx;
+    const suppressAudio = !!options.suppressAudio;
+    const suppressFrameFx = !!options.suppressFrameFx;
 
     if (kind === 'parry') {
-        audioManager.playParry();
+        if (!suppressAudio) audioManager.playParry();
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 18, 0, 'parry'), MAX_DAMAGE_NUMBERS);
-        gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(1, Math.floor(HITSTOP_FRAMES_LIGHT * perfScale)));
-        gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor(6 * perfScale)));
-        gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 3.2 * perfScale);
+        if (!suppressFrameFx) {
+            gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(1, Math.floor(HITSTOP_FRAMES_LIGHT * perfScale)));
+            gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor(6 * perfScale)));
+            gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 3.2 * perfScale);
+        }
         return;
     }
 
     if (kind === 'block') {
-        audioManager.playBlock();
+        if (!suppressAudio) audioManager.playBlock();
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 10, amount, 'block'), MAX_DAMAGE_NUMBERS);
-        gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(1, Math.floor(HITSTOP_FRAMES_LIGHT * perfScale)));
-        gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor(5 * perfScale)));
-        gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 2.5 * perfScale);
+        if (!suppressFrameFx) {
+            gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(1, Math.floor(HITSTOP_FRAMES_LIGHT * perfScale)));
+            gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor(5 * perfScale)));
+            gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 2.5 * perfScale);
+        }
         return;
     }
 
     if (kind === 'guardBreak') {
-        audioManager.playGuardBreak();
+        if (!suppressAudio) audioManager.playGuardBreak();
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 24, amount, 'hit'), MAX_DAMAGE_NUMBERS);
         pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 48, 0, 'guardBreak'), MAX_DAMAGE_NUMBERS);
-        pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
-        if (window.SpriteEffect) {
+        if (!suppressHitVfx) {
+            pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
+        }
+        if (!suppressHitVfx && window.SpriteEffect) {
             pushCapped(
                 hitEffects,
                 new window.SpriteEffect(hitX, hitY, 'guard_break', { baseSize: 110, maxFrames: 20, grow: 3.4, alpha: 0.95 }),
                 MAX_HIT_EFFECTS
             );
         }
-        gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(2, Math.floor(HITSTOP_FRAMES_HEAVY * perfScale)));
-        gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(4, Math.floor(12 * perfScale)));
-        gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 7 * perfScale);
+        if (!suppressFrameFx) {
+            gameFrameFx.hitstopFrames = Math.max(gameFrameFx.hitstopFrames, Math.max(2, Math.floor(HITSTOP_FRAMES_HEAVY * perfScale)));
+            gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(4, Math.floor(12 * perfScale)));
+            gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, 7 * perfScale);
+        }
         return;
     }
 
@@ -4431,10 +4648,12 @@ function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
         ? window.GameMechanics.getShakeMagnitude(kind, amount)
         : (isHeavy ? 6.4 : 4.2);
 
-    audioManager.playHit(isHeavy ? 1.45 : 1);
+    if (!suppressAudio) audioManager.playHit(isHeavy ? 1.45 : 1);
     pushCapped(damageNumbers, new DamageNumber(hitX, hitY - 16, amount, 'hit'), MAX_DAMAGE_NUMBERS);
-    pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
-    if (window.SpriteEffect) {
+    if (!suppressHitVfx) {
+        pushCapped(hitEffects, new HitEffect(hitX, hitY), MAX_HIT_EFFECTS);
+    }
+    if (!suppressHitVfx && window.SpriteEffect) {
         pushCapped(
             hitEffects,
             new window.SpriteEffect(hitX, hitY, 'hit_spark', {
@@ -4453,12 +4672,14 @@ function triggerCombatFeedback(outcome, attacker, defender, baseAttackType) {
             );
         }
     }
-    gameFrameFx.hitstopFrames = Math.max(
-        gameFrameFx.hitstopFrames,
-        Math.max(1, Math.floor(hitstopFrames * perfScale))
-    );
-    gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor((isHeavy ? 10 : 8) * perfScale)));
-    gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, shakeMagnitude * perfScale);
+    if (!suppressFrameFx) {
+        gameFrameFx.hitstopFrames = Math.max(
+            gameFrameFx.hitstopFrames,
+            Math.max(1, Math.floor(hitstopFrames * perfScale))
+        );
+        gameFrameFx.shakeFrames = Math.max(gameFrameFx.shakeFrames, Math.max(2, Math.floor((isHeavy ? 10 : 8) * perfScale)));
+        gameFrameFx.shakeMagnitude = Math.max(gameFrameFx.shakeMagnitude, shakeMagnitude * perfScale);
+    }
 }
 
 function resolveFighterHit(attacker, defender) {
@@ -4575,6 +4796,12 @@ function evaluateRoundEnd() {
     if (roundOver || !gameRunning) return;
     if (gameMode === 'training') return;
     if (!player1 || !player2) return;
+
+    // Multiplayer: host is authoritative for ending the round to avoid
+    // inconsistent winners due to packet delay/throttling.
+    if (gameMode === 'multiplayer' && !isOnlineHost) {
+        return;
+    }
 
     if (player1.health <= 0 || player2.health <= 0) {
         endRound();
@@ -4749,6 +4976,7 @@ function resetGame() {
     gameRunning = true;
     roundOver = false;
     gamePaused = false;
+    resetMapEvents();
     
     // Clear all projectiles and effects
     projectiles = [];
@@ -4812,6 +5040,7 @@ function backToMenu() {
     onlineRoundSeq = 0;
     gameTime = 99;
     ultimateHazards = [];
+    resetMapEvents();
     
     // Hide game over buttons and message
     resetCheatModeForNewMatch();
@@ -5351,19 +5580,20 @@ function gameLoop(timestamp = performance.now()) {
     collectFrameTelemetry(frameMs);
 
     if (!isBalanceSimulationRunning) {
-        updateGameState();
+        updateGameState(frameMs, timestamp);
         renderGameState();
     }
     animationId = requestAnimationFrame(gameLoop);
 }
 
-function updateGameState() {
+function updateGameState(frameMs, timestamp) {
     if (!player1 || !player2) {
         return;
     }
 
     updateHitEffects();
     updateDamageNumbers();
+    updateMapEvent(frameMs, timestamp);
 
     if (!roundOver && !gamePaused) {
         if (gameFrameFx.hitstopFrames > 0) {
@@ -5372,6 +5602,8 @@ function updateGameState() {
             updateCpuAI();
             player1.update();
             player2.update();
+            applyGibsonGravityField(player1, player2);
+            applyGibsonGravityField(player2, player1);
             if (gameMode === 'training') {
                 player2.facingRight = false;
                 if (player2.health < player2.maxHealth) {
@@ -5420,6 +5652,8 @@ function updateGameState() {
                     ult: myPlayer.ultimate,
                     blockStamina: myPlayer.blockStamina,
                     blockCooldown: myPlayer.blockCooldown,
+                    shieldDisabledFrames: myPlayer.shieldDisabledFrames,
+                    infiniteShieldFrames: myPlayer.infiniteShieldFrames,
                     throwAmmo: myPlayer.throwAmmo,
                     facingRight: myPlayer.facingRight,
                     state: myPlayer.animationState
@@ -5437,6 +5671,10 @@ function updateGameState() {
                         p2BlockStamina: player2.blockStamina,
                         p1BlockCooldown: player1.blockCooldown,
                         p2BlockCooldown: player2.blockCooldown,
+                        p1ShieldDisabledFrames: player1.shieldDisabledFrames,
+                        p2ShieldDisabledFrames: player2.shieldDisabledFrames,
+                        p1InfiniteShieldFrames: player1.infiniteShieldFrames,
+                        p2InfiniteShieldFrames: player2.infiniteShieldFrames,
                         p1ThrowAmmo: player1.throwAmmo,
                         p2ThrowAmmo: player2.throwAmmo,
                         time: gameTime
@@ -5469,16 +5707,20 @@ function renderGameState() {
     }
 
     drawBackground();
+    drawMapEventUnderlay();
 
     if (player1 && player2) {
         player1.draw();
         player2.draw();
+        drawPassiveOverlays();
         drawProjectiles();
         drawUltimateHazards();
         drawHitEffects();
         drawDamageNumbers();
         // updateKeyDisplay(); // Debug display
     }
+
+    drawMapEventOverlay();
 
     ctx.restore();
 }
@@ -5526,6 +5768,242 @@ function drawDamageNumbers() {
     damageNumbers.forEach(entry => {
         entry.draw();
     });
+}
+
+function activateMapEvent(level) {
+    if (!player1 || !player2) return;
+
+    clearActiveMapEvent();
+    mapEventState.active = true;
+    mapEventState.level = level;
+
+    const bg = gameSettings.background;
+    if (bg === 'peak') {
+        mapEventState.kind = 'peakWind';
+        mapEventState.durationMs = 10000;
+        mapEventState.remainingMs = 10000;
+        mapEventState.windDirection = Math.random() < 0.5 ? -1 : 1;
+        mapEventState.windSpeedPerFrame = [0.08, 0.14, 0.22][Math.max(0, Math.min(2, level - 1))];
+        return;
+    }
+
+    if (bg === 'sundial') {
+        mapEventState.kind = 'sundialBird';
+        mapEventState.durationMs = 10000;
+        mapEventState.remainingMs = 10000;
+        mapEventState.sundialDamage = [1.4, 2.2, 3.0][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.sundialTickMs = [380, 320, 260][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.sundialNextTickP1 = 0;
+        mapEventState.sundialNextTickP2 = 0;
+        return;
+    }
+
+    if (bg === 'LSK') {
+        mapEventState.kind = 'lskDarkness';
+        mapEventState.durationMs = 5000;
+        mapEventState.remainingMs = 5000;
+        mapEventState.darknessMaxAlpha = [0.34, 0.52, 0.68][Math.max(0, Math.min(2, level - 1))];
+        return;
+    }
+
+    if (bg === 'shawNight') {
+        mapEventState.kind = 'shawStars';
+        mapEventState.durationMs = 10000;
+        mapEventState.remainingMs = 10000;
+        mapEventState.starTargetCount = [6, 10, 14][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.starSpawnIntervalMs = [380, 260, 180][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.starFallSpeed = [5.4, 6.3, 7.4][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.stars = [];
+        mapEventState.starSpawnMs = 0;
+        return;
+    }
+
+    clearActiveMapEvent();
+}
+
+function maybeTriggerMapEventByTimer(currentTime) {
+    if (gameMode === 'training' || !gameRunning || roundOver || gamePaused) return;
+
+    const level = MAP_EVENT_TRIGGER_TO_LEVEL[currentTime];
+    if (!level) return;
+    if (mapEventState.triggered[currentTime]) return;
+
+    mapEventState.triggered[currentTime] = true;
+    activateMapEvent(level);
+}
+
+function spawnShawStar() {
+    const drift = (Math.random() * 2 - 1) * 0.9;
+    mapEventState.stars.push({
+        x: 20 + Math.random() * (canvas.width - 40),
+        y: -25 - Math.random() * 40,
+        vx: drift,
+        vy: mapEventState.starFallSpeed + Math.random() * 1.2,
+        radius: 8 + Math.random() * 4,
+        hit: false
+    });
+}
+
+function applySundialBirdDamageToTarget(target, nowMs, bird) {
+    if (!target || target.health <= 0) return;
+    if (!circleIntersectsRect(bird.x, bird.y, bird.radius, target.getHurtbox())) return;
+
+    const key = target.controls.isPlayer1 ? 'sundialNextTickP1' : 'sundialNextTickP2';
+    if (nowMs < mapEventState[key]) return;
+
+    mapEventState[key] = nowMs + mapEventState.sundialTickMs;
+    const attacker = target.controls.isPlayer1 ? player2 : player1;
+    const outcome = target.takeDamage(mapEventState.sundialDamage, !target.controls.isPlayer1, 'ultimate', {
+        x: bird.x,
+        y: bird.y,
+        hitStunFrames: 0,
+        knockbackX: 0,
+        launchY: 0,
+        invulnerableOnHit: 0,
+        noCombo: true,
+        noHitReaction: true,
+        unblockable: true
+    });
+
+    triggerCombatFeedback(outcome, attacker, target, 'ultimate', {
+        suppressHitVfx: true,
+        suppressAudio: true,
+        suppressFrameFx: true
+    });
+}
+
+function updateMapEvent(frameMs, nowMs) {
+    if (!mapEventState.active || roundOver || gamePaused) return;
+    if (gameMode === 'training') {
+        clearActiveMapEvent();
+        return;
+    }
+
+    mapEventState.remainingMs -= frameMs;
+    if (mapEventState.remainingMs <= 0) {
+        clearActiveMapEvent();
+        return;
+    }
+
+    if (mapEventState.kind === 'peakWind') {
+        const push = mapEventState.windSpeedPerFrame * (frameMs / 16.6667) * mapEventState.windDirection;
+        mapEventState.windVisualPhase += Math.abs(push) * 4;
+        for (const fighter of [player1, player2]) {
+            if (!fighter || fighter.health <= 0) continue;
+            fighter.velocityX = clamp(fighter.velocityX + push, -14, 14);
+        }
+        return;
+    }
+
+    if (mapEventState.kind === 'sundialBird') {
+        const bird = getSundialBirdArea();
+        applySundialBirdDamageToTarget(player1, nowMs, bird);
+        applySundialBirdDamageToTarget(player2, nowMs, bird);
+        return;
+    }
+
+    if (mapEventState.kind === 'shawStars') {
+        mapEventState.starSpawnMs += frameMs;
+        while (mapEventState.stars.length < mapEventState.starTargetCount && mapEventState.starSpawnMs >= mapEventState.starSpawnIntervalMs) {
+            mapEventState.starSpawnMs -= mapEventState.starSpawnIntervalMs;
+            spawnShawStar();
+        }
+
+        const speedScale = frameMs / 16.6667;
+        for (let i = mapEventState.stars.length - 1; i >= 0; i--) {
+            const star = mapEventState.stars[i];
+            star.x += star.vx * speedScale;
+            star.y += star.vy * speedScale;
+
+            if (!star.hit && player1 && player1.health > 0 && circleIntersectsRect(star.x, star.y, star.radius, player1.getHurtbox())) {
+                player1.knockDown();
+                pushCapped(hitEffects, new HitEffect(star.x, star.y), MAX_HIT_EFFECTS);
+                star.hit = true;
+            }
+
+            if (!star.hit && player2 && player2.health > 0 && circleIntersectsRect(star.x, star.y, star.radius, player2.getHurtbox())) {
+                player2.knockDown();
+                pushCapped(hitEffects, new HitEffect(star.x, star.y), MAX_HIT_EFFECTS);
+                star.hit = true;
+            }
+
+            if (star.hit || star.y > canvas.height + 40 || star.x < -40 || star.x > canvas.width + 40) {
+                mapEventState.stars.splice(i, 1);
+            }
+        }
+    }
+}
+
+function drawMapEventUnderlay() {
+    if (!mapEventState.active) return;
+
+    if (mapEventState.kind === 'peakWind') {
+        const dir = mapEventState.windDirection;
+        const lines = 12 + mapEventState.level * 4;
+        const segLen = 40;
+        ctx.strokeStyle = 'rgba(195, 235, 255, 0.35)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < lines; i++) {
+            const y = (i + 1) * (canvas.height / (lines + 1));
+            const phase = (mapEventState.windVisualPhase * 9 + i * 70) % (canvas.width + 120);
+            const x = dir > 0 ? phase - 60 : (canvas.width - phase + 60);
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + dir * segLen, y + 6);
+            ctx.stroke();
+        }
+        return;
+    }
+
+    if (mapEventState.kind === 'sundialBird') {
+        const bird = getSundialBirdArea();
+        const pulse = 0.92 + Math.sin(performance.now() * 0.012) * 0.08;
+        const outer = bird.radius * (1.2 + 0.12 * mapEventState.level) * pulse;
+
+        const g = ctx.createRadialGradient(bird.x, bird.y, bird.radius * 0.15, bird.x, bird.y, outer);
+        g.addColorStop(0, 'rgba(255, 95, 95, 0.45)');
+        g.addColorStop(1, 'rgba(255, 40, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, outer, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 120, 120, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+}
+
+function drawMapEventOverlay() {
+    if (!mapEventState.active) return;
+
+    if (mapEventState.kind === 'shawStars') {
+        for (const star of mapEventState.stars) {
+            const tailX = star.x - star.vx * 7;
+            const tailY = star.y - star.vy * 2.5;
+
+            ctx.strokeStyle = 'rgba(220, 240, 255, 0.75)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(tailX, tailY);
+            ctx.lineTo(star.x, star.y);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 250, 210, 0.95)';
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.radius * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    if (mapEventState.kind === 'lskDarkness') {
+        const progress = 1 - (mapEventState.remainingMs / Math.max(1, mapEventState.durationMs));
+        const alpha = mapEventState.darknessMaxAlpha * Math.sin(progress * Math.PI);
+        ctx.fillStyle = `rgba(0, 0, 0, ${clamp(alpha, 0, 0.95)})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 }
 
 function circleIntersectsRect(circleX, circleY, radius, rect) {
@@ -5612,6 +6090,19 @@ function updateUltimateHazards() {
             if (hazard.followOwner && attacker) {
                 hazard.x = attacker.x;
                 hazard.y = attacker.y - attacker.bodyHeight * 0.6;
+            }
+
+            if (hazard.pullStrength > 0) {
+                const pullRadius = hazard.pullRadius ?? hazard.radius;
+                const targetCenterY = target.y - (target.headRadius * 2 + target.bodyHeight + target.legLength) / 2;
+                const dx = hazard.x - target.x;
+                const dy = hazard.y - targetCenterY;
+                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+                if (distance > hazard.radius && distance < pullRadius) {
+                    const pullAmount = Math.max(0.1, hazard.pullStrength);
+                    target.velocityX += (dx / distance) * pullAmount;
+                    target.velocityY += (dy / distance) * (pullAmount * 0.2);
+                }
             }
 
             hazard.tickCooldown = (hazard.tickCooldown ?? 0) - 1;
@@ -5708,6 +6199,40 @@ function updateUltimateHazards() {
     }
 }
 
+function applyGibsonGravityField(owner, target) {
+    if (!owner || !target) return;
+    if (owner.getCharacterAssetKey?.() !== 'gibson') return;
+    if (owner.gravityFieldRadius <= 0 || owner.gravityFieldDamage <= 0) return;
+    if (!target.canBeHitByAttack('ultimate')) return;
+
+    owner.gravityFieldTickCounter = (owner.gravityFieldTickCounter || 0) + 1;
+    const tickFrames = Math.max(1, owner.gravityFieldTickFrames || 18);
+    const fieldX = owner.x;
+    const fieldY = owner.y - owner.bodyHeight - owner.headRadius * 0.2;
+    const targetCenterY = target.y - (target.headRadius * 2 + target.bodyHeight + target.legLength) / 2;
+    const dx = target.x - fieldX;
+    const dy = targetCenterY - fieldY;
+    const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+    if (distance <= owner.gravityFieldRadius && owner.gravityFieldTickCounter % tickFrames === 0) {
+        const outcome = target.takeDamage(owner.gravityFieldDamage, owner.controls.isPlayer1, 'ultimate', {
+            x: fieldX,
+            y: fieldY,
+            hitStunFrames: 0,
+            knockbackX: 0,
+            launchY: 0,
+            invulnerableOnHit: 0,
+            noCombo: true,
+            noHitReaction: true
+        });
+        triggerCombatFeedback(outcome, owner, target, 'ultimate', {
+            suppressHitVfx: true,
+            suppressAudio: true,
+            suppressFrameFx: true
+        });
+    }
+}
+
 function drawUltimateHazards() {
     for (const hazard of ultimateHazards) {
         if (hazard.delayFrames > 0) {
@@ -5732,8 +6257,8 @@ function drawUltimateHazards() {
             const beamX = hazard.direction > 0 ? hazard.startX : hazard.startX - hazard.length;
             const beamY = hazard.centerY - hazard.width * 0.5;
             const gradient = ctx.createLinearGradient(beamX, beamY, beamX + hazard.length * hazard.direction, beamY);
-            gradient.addColorStop(0, `rgba(255, 120, 255, ${0.55 * lifeRatio})`);
-            gradient.addColorStop(1, `rgba(120, 40, 255, ${0.75 * lifeRatio})`);
+            gradient.addColorStop(0, `rgba(120, 225, 255, ${0.6 * lifeRatio})`);
+            gradient.addColorStop(1, `rgba(40, 110, 255, ${0.78 * lifeRatio})`);
             ctx.fillStyle = gradient;
             ctx.fillRect(beamX, beamY, hazard.length, hazard.width);
             continue;
@@ -5808,6 +6333,40 @@ function drawUltimateHazards() {
         ctx.beginPath();
         ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
         ctx.fill();
+    }
+}
+
+function drawPassiveOverlays() {
+    const fighters = [player1, player2];
+    for (const fighter of fighters) {
+        if (!fighter) continue;
+
+        if (fighter.getCharacterAssetKey?.() === 'gibson' && fighter.gravityFieldRadius > 0) {
+            const x = fighter.x;
+            const y = fighter.y - fighter.bodyHeight - fighter.headRadius * 0.2;
+            const radius = fighter.gravityFieldRadius;
+            const pulse = 0.8 + Math.sin(Date.now() * 0.012) * 0.08;
+            const gradient = ctx.createRadialGradient(x, y, radius * 0.15, x, y, radius);
+            gradient.addColorStop(0, 'rgba(120, 255, 160, 0.18)');
+            gradient.addColorStop(1, 'rgba(30, 160, 70, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(92, 255, 130, 0.78)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * (0.95 + Math.sin(Date.now() * 0.01) * 0.04), 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        if (fighter.infiniteShieldFrames > 0) {
+            const overlayX = fighter.x;
+            const overlayY = fighter.y - fighter.bodyHeight - fighter.headRadius * 0.8;
+            const size = fighter.headRadius * 4.2;
+            drawEffectSprite('shield_buff', overlayX, overlayY, size, { alpha: 0.5, composite: 'lighter' });
+        }
     }
 }
 
@@ -5895,12 +6454,11 @@ function drawBackground() {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    
+
     // Draw enhanced 3D ground platform
     const platformY = groundY;
     const platformHeight = 15;
     
-    // Platform top (main surface)
     const topGrad = ctx.createLinearGradient(0, platformY - 5, 0, platformY + 5);
     topGrad.addColorStop(0, '#8B7355');
     topGrad.addColorStop(0.5, '#A0826D');
@@ -6291,6 +6849,13 @@ function openMultiplayerSetup() {
                 }
             }
 
+            if (typeof data.shieldDisabledFrames === 'number') {
+                targetOpponent.shieldDisabledFrames = Math.max(0, Math.floor(data.shieldDisabledFrames));
+            }
+            if (typeof data.infiniteShieldFrames === 'number') {
+                targetOpponent.infiniteShieldFrames = Math.max(0, Math.floor(data.infiniteShieldFrames));
+            }
+
             if (typeof data.throwAmmo === 'number') {
                 const incomingAmmo = clamp(data.throwAmmo, 0, 99);
                 // Avoid fighting local simulation for discrete actions (throw) which can lead to double-decrement.
@@ -6305,7 +6870,7 @@ function openMultiplayerSetup() {
 
         // Host sync: apply authoritative HP + timer.
         if (data?.sync && player1 && player2) {
-            const { p1Hp, p2Hp, p1Ult, p2Ult, p1BlockStamina, p2BlockStamina, p1BlockCooldown, p2BlockCooldown, p1ThrowAmmo, p2ThrowAmmo, time, roundOver: syncedRoundOver } = data.sync;
+            const { p1Hp, p2Hp, p1Ult, p2Ult, p1BlockStamina, p2BlockStamina, p1BlockCooldown, p2BlockCooldown, p1ShieldDisabledFrames, p2ShieldDisabledFrames, p1InfiniteShieldFrames, p2InfiniteShieldFrames, p1ThrowAmmo, p2ThrowAmmo, time, roundOver: syncedRoundOver } = data.sync;
             if (typeof p1Hp === 'number') {
                 player1.health = clamp(p1Hp, 0, player1.maxHealth);
                 const bar = document.getElementById('player1-health');
@@ -6345,6 +6910,19 @@ function openMultiplayerSetup() {
                     }
                     player2.updateBlockStaminaDisplay();
                 }
+            }
+
+            if (typeof p1ShieldDisabledFrames === 'number') {
+                player1.shieldDisabledFrames = Math.max(0, Math.floor(p1ShieldDisabledFrames));
+            }
+            if (typeof p2ShieldDisabledFrames === 'number') {
+                player2.shieldDisabledFrames = Math.max(0, Math.floor(p2ShieldDisabledFrames));
+            }
+            if (typeof p1InfiniteShieldFrames === 'number') {
+                player1.infiniteShieldFrames = Math.max(0, Math.floor(p1InfiniteShieldFrames));
+            }
+            if (typeof p2InfiniteShieldFrames === 'number') {
+                player2.infiniteShieldFrames = Math.max(0, Math.floor(p2InfiniteShieldFrames));
             }
 
             if (typeof p1ThrowAmmo === 'number') {
@@ -7471,6 +8049,332 @@ function formatBalanceSimReport(result) {
     return lines.join('\n');
 }
 
+function createWoodAttackPlan() {
+    return {
+        usedUltimate: false,
+        postUltimateWaitFrames: 0
+    };
+}
+
+function createWoodDefensePlan() {
+    return {
+        blockCooldownFrames: 0,
+        blockHoldFrames: 0
+    };
+}
+
+function hasActiveProjectilesForOwner(ownerIsPlayer1) {
+    return projectiles.some(projectile => projectile && projectile.active && projectile.ownerIsPlayer1 === ownerIsPlayer1);
+}
+
+function updateWoodAttackerForSim(plan, attacker, defender, rng) {
+    if (!plan || !attacker || !defender) return;
+    clearFighterInputsForSim(attacker);
+
+    const attackerControls = attacker.controls;
+    const distance = Math.abs(defender.x - attacker.x);
+    const targetToRight = defender.x > attacker.x;
+    attacker.facingRight = targetToRight;
+
+    if (plan.postUltimateWaitFrames > 0) {
+        plan.postUltimateWaitFrames--;
+        return;
+    }
+
+    if (attacker.isAttacking || attacker.isKnockedDown || attacker.isRecovering || attacker.isGuardBroken) {
+        return;
+    }
+
+    if (attacker.attackCooldownFrames > 0) {
+        return;
+    }
+
+    if (attacker.throwAmmo > 0) {
+        attacker.performThrow();
+        attacker.throwAmmo = Math.max(0, attacker.throwAmmo - 1);
+        return;
+    }
+
+    if (!plan.usedUltimate && attacker.ultimate >= attacker.maxUltimate) {
+        attacker.performUltimate();
+        plan.usedUltimate = true;
+        return;
+    }
+
+    if (distance > 150) {
+        const control = targetToRight ? attackerControls.forward : attackerControls.back;
+        setFighterControlForSim(attacker, control, true);
+        return;
+    }
+
+    const preferKick = distance > 85 || rng() < 0.5;
+    if (preferKick) {
+        attacker.performAttack('kick', 18, 3.4, 30);
+    } else {
+        attacker.performAttack('punch', 15, 2.8, 25);
+    }
+}
+
+function updateWoodDefenderForSim(plan, defender, attacker, rng) {
+    if (!plan || !defender || !attacker) return;
+    clearFighterInputsForSim(defender);
+
+    if (defender.isKnockedDown || defender.isRecovering || defender.isGuardBroken) {
+        return;
+    }
+
+    if (plan.blockHoldFrames > 0) {
+        setFighterControlForSim(defender, defender.controls.down, true);
+        plan.blockHoldFrames--;
+        return;
+    }
+
+    if (plan.blockCooldownFrames > 0) {
+        plan.blockCooldownFrames--;
+        return;
+    }
+
+    const distance = Math.abs(attacker.x - defender.x);
+    const blockChance = distance < 220 ? 0.32 : 0.14;
+    if (rng() < blockChance) {
+        plan.blockHoldFrames = 10 + Math.floor(rng() * 14);
+        plan.blockCooldownFrames = 45 + Math.floor(rng() * 75);
+        setFighterControlForSim(defender, defender.controls.down, true);
+    } else {
+        plan.blockCooldownFrames = 12 + Math.floor(rng() * 24);
+    }
+}
+
+async function runWoodBalanceSimulation(opts = {}) {
+    const matchesPerPair = Math.max(1, Number(opts.matchesPerPair || 1));
+    const maxFramesPerMatch = Math.max(180, Number(opts.maxFramesPerMatch || 2400));
+    const postUltimateWaitFrames = Math.max(30, Number(opts.postUltimateWaitFrames || 120));
+    const seed = Number(opts.seed || 1);
+    const characterOrder = getCharacterOrderForBalanceSim();
+    const rng = createSeededRng(seed);
+
+    const totals = {};
+    const versus = {};
+    for (const key of characterOrder) {
+        totals[key] = { wins: 0, losses: 0, draws: 0, games: 0, damageDealt: 0, finalHp: 0, samples: 0 };
+        versus[key] = {};
+        for (const key2 of characterOrder) {
+            versus[key][key2] = { games: 0, damageDealt: 0, finalHp: 0, wins: 0, losses: 0, draws: 0 };
+        }
+    }
+
+    const muteAudio = {
+        playJump: audioManager.playJump,
+        playHit: audioManager.playHit,
+        playBlock: audioManager.playBlock,
+        playParry: audioManager.playParry,
+        playUltimate: audioManager.playUltimate,
+        playThrow: audioManager.playThrow
+    };
+    audioManager.playJump = () => {};
+    audioManager.playHit = () => {};
+    audioManager.playBlock = () => {};
+    audioManager.playParry = () => {};
+    audioManager.playUltimate = () => {};
+    audioManager.playThrow = () => {};
+
+    isBalanceSimulationRunning = true;
+
+    try {
+        for (let i = 0; i < characterOrder.length; i++) {
+            for (let j = 0; j < characterOrder.length; j++) {
+                const attackerKey = characterOrder[i];
+                const defenderKey = characterOrder[j];
+
+                for (let m = 0; m < matchesPerPair; m++) {
+                    resetMatchForSim(attackerKey, defenderKey);
+
+                    const attacker = player1;
+                    const defender = player2;
+                    const attackerPlan = createWoodAttackPlan();
+                    const defenderPlan = createWoodDefensePlan();
+
+                    let frames = 0;
+                    for (frames = 0; frames < maxFramesPerMatch; frames++) {
+                        if (!player1 || !player2) break;
+                        if (player1.health <= 0 || player2.health <= 0) break;
+
+                        updateWoodAttackerForSim(attackerPlan, attacker, defender, rng);
+                        updateWoodDefenderForSim(defenderPlan, defender, attacker, rng);
+
+                        player1.update();
+                        player2.update();
+                        updateProjectiles();
+                        updateUltimateHazards();
+                        checkCollisions();
+                        checkProjectileCollisions();
+
+                        if (attackerPlan.usedUltimate && !attacker.isAttacking && !hasActiveProjectilesForOwner(attacker.controls.isPlayer1)) {
+                            if (attackerPlan.postUltimateWaitFrames <= 0) {
+                                attackerPlan.postUltimateWaitFrames = postUltimateWaitFrames;
+                            } else {
+                                attackerPlan.postUltimateWaitFrames--;
+                                if (attackerPlan.postUltimateWaitFrames <= 0) {
+                                    break;
+                                }
+                            }
+                        }
+
+                        clearFighterInputsForSim(player1);
+                        clearFighterInputsForSim(player2);
+                    }
+
+                    const attackerFinalHp = Math.max(0, defender.health);
+                    const attackerDamage = Math.max(0, defender.maxHealth - attackerFinalHp);
+                    const defenderFinalHp = Math.max(0, attacker.health);
+                    const defenderDamage = Math.max(0, attacker.maxHealth - defenderFinalHp);
+
+                    const attackerTotals = totals[attackerKey];
+                    attackerTotals.samples += 1;
+                    attackerTotals.damageDealt += attackerDamage;
+                    attackerTotals.finalHp += attackerFinalHp;
+
+                    const cell = versus[attackerKey][defenderKey];
+                    cell.games += 1;
+                    cell.damageDealt += attackerDamage;
+                    cell.finalHp += attackerFinalHp;
+                }
+            }
+        }
+    } finally {
+        isBalanceSimulationRunning = false;
+        audioManager.playJump = muteAudio.playJump;
+        audioManager.playHit = muteAudio.playHit;
+        audioManager.playBlock = muteAudio.playBlock;
+        audioManager.playParry = muteAudio.playParry;
+        audioManager.playUltimate = muteAudio.playUltimate;
+        audioManager.playThrow = muteAudio.playThrow;
+    }
+
+    for (const key of characterOrder) {
+        const t = totals[key];
+        const samples = Math.max(1, t.samples);
+        t.avgDamageDealt = t.damageDealt / samples;
+        t.avgFinalHp = t.finalHp / samples;
+    }
+
+    for (let i = 0; i < characterOrder.length; i++) {
+        for (let j = i; j < characterOrder.length; j++) {
+            const a = characterOrder[i];
+            const b = characterOrder[j];
+            const aTotals = totals[a];
+            const bTotals = totals[b];
+            const aCell = versus[a][b];
+            const bCell = versus[b][a];
+
+            aTotals.games += 1;
+            if (i !== j) {
+                bTotals.games += 1;
+            }
+
+            if (i === j) {
+                aTotals.draws += 1;
+                aCell.draws += 1;
+                continue;
+            }
+
+            const aDamage = aCell.games ? (aCell.damageDealt / aCell.games) : 0;
+            const bDamage = bCell.games ? (bCell.damageDealt / bCell.games) : 0;
+
+            if (aDamage > bDamage) {
+                aTotals.wins += 1;
+                bTotals.losses += 1;
+                aCell.wins += 1;
+                bCell.losses += 1;
+            } else if (bDamage > aDamage) {
+                bTotals.wins += 1;
+                aTotals.losses += 1;
+                bCell.wins += 1;
+                aCell.losses += 1;
+            } else {
+                aTotals.draws += 1;
+                bTotals.draws += 1;
+                aCell.draws += 1;
+                bCell.draws += 1;
+            }
+        }
+    }
+
+    return {
+        seed,
+        matchesPerPair,
+        maxFramesPerMatch,
+        postUltimateWaitFrames,
+        characters: characterOrder,
+        totals,
+        versus
+    };
+}
+
+function formatWoodBalanceReport(result) {
+    const chars = result.characters;
+    const totals = result.totals;
+    const versus = result.versus;
+
+    const abbrev = (key) => {
+        const name = (CHARACTER_PROFILES[key]?.displayName || key).replace(/\s+/g, '');
+        return name.slice(0, 4).toUpperCase().padEnd(4);
+    };
+
+    const lines = [];
+    lines.push(`WOOD TEST (CPU offense vs wood defense)  |  seed=${result.seed}  |  matchesPerPair=${result.matchesPerPair}  |  maxFrames=${result.maxFramesPerMatch}`);
+    lines.push(`Attack wait after ultimate: ${result.postUltimateWaitFrames} frames`);
+    lines.push('');
+    lines.push('Offense summary:');
+    lines.push('name        wins  losses draws games  pairWinRate  avgDamage  avgEnemyHpLeft');
+    for (const key of chars) {
+        const t = totals[key];
+        const winRate = t.games > 0 ? (t.wins / t.games) : 0;
+        const name = (CHARACTER_PROFILES[key]?.displayName || key).padEnd(10);
+        lines.push(
+            `${name}  ${String(t.wins).padStart(4)}  ${String(t.losses).padStart(6)}  ${String(t.draws).padStart(5)}  ${String(t.games).padStart(5)}  ${(winRate * 100).toFixed(1).padStart(10)}%  ${t.avgDamageDealt.toFixed(1).padStart(9)}  ${t.avgFinalHp.toFixed(1).padStart(13)}`
+        );
+    }
+
+    lines.push('');
+    lines.push('Defense summary:');
+    lines.push('name        avgHpLeft  avgDamageTaken');
+    for (const defenderKey of chars) {
+        let hpSum = 0;
+        let damageSum = 0;
+        let games = 0;
+        for (const attackerKey of chars) {
+            const cell = versus?.[attackerKey]?.[defenderKey];
+            if (!cell || !cell.games) continue;
+            hpSum += cell.finalHp;
+            damageSum += cell.damageDealt;
+            games += cell.games;
+        }
+        const avgHpLeft = games > 0 ? hpSum / games : 0;
+        const avgDamageTaken = games > 0 ? damageSum / games : 0;
+        const name = (CHARACTER_PROFILES[defenderKey]?.displayName || defenderKey).padEnd(10);
+        lines.push(`${name}  ${avgHpLeft.toFixed(1).padStart(9)}  ${avgDamageTaken.toFixed(1).padStart(14)}`);
+    }
+
+    lines.push('');
+    lines.push('Performance matrix: avg final defender HP after row character attacks column character (lower is better):');
+    lines.push(`      ${chars.map(k => abbrev(k).padStart(6)).join('')}`);
+    for (const rowKey of chars) {
+        let row = `${abbrev(rowKey)} `;
+        row = row.padEnd(6);
+        for (const colKey of chars) {
+            const cell = versus?.[rowKey]?.[colKey];
+            const hp = cell?.games ? (cell.finalHp / cell.games) : 0;
+            row += hp.toFixed(1).padStart(6);
+        }
+        lines.push(row);
+    }
+
+    lines.push('');
+    lines.push('Pair result rule: the attacker who leaves the defender with less HP wins the round.');
+    return lines.join('\n');
+}
+
 async function maybeRunBalanceSimulationFromUrl() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('balanceSim') !== '1') return;
@@ -7504,6 +8408,42 @@ async function maybeRunBalanceSimulationFromUrl() {
     a.style.textDecoration = 'underline';
     body.parentElement.appendChild(a);
 }
+
+async function maybeRunWoodSimulationFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('woodSim') !== '1') return;
+
+    const { body } = createOverlayPanel('Running CPU vs Wood Simulation…');
+    body.textContent = 'Starting wood simulation...\n';
+
+    const seed = Number(params.get('seed') || 1);
+    const matchesPerPair = Math.max(1, Number(params.get('matches') || 1));
+    const maxFramesPerMatch = Math.max(180, Number(params.get('maxFrames') || 2400));
+    const postUltimateWaitFrames = Math.max(30, Number(params.get('waitAfterUltimate') || 120));
+
+    const startedAt = performance.now();
+    const result = await runWoodBalanceSimulation({ seed, matchesPerPair, maxFramesPerMatch, postUltimateWaitFrames });
+    const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+
+    const report = formatWoodBalanceReport(result);
+    body.textContent = report + `\n\nElapsed: ${elapsed}s\n`;
+    console.log(report);
+    console.log('Raw wood sim result JSON:', result);
+
+    const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wood-sim-seed${seed}.json`;
+    a.textContent = 'Download JSON';
+    a.style.display = 'inline-block';
+    a.style.marginTop = '10px';
+    a.style.color = '#ffd700';
+    a.style.textDecoration = 'underline';
+    body.parentElement.appendChild(a);
+}
+
+window.runWoodBalanceSimulation = runWoodBalanceSimulation;
 
 // Initialize default selections
 window.addEventListener('DOMContentLoaded', () => {
@@ -7550,4 +8490,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // Optional: run headless balance simulation via URL
     // Example: http://localhost:5173/?balanceSim=1&seed=1&matches=10&maxFrames=1800
     maybeRunBalanceSimulationFromUrl();
+    // Optional: run CPU-vs-wood attack rounds via URL
+    // Example: http://localhost:5173/?woodSim=1&seed=1&matches=1&maxFrames=2400&waitAfterUltimate=120
+    maybeRunWoodSimulationFromUrl();
 });

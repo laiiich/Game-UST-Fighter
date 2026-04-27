@@ -187,6 +187,11 @@ class UltimateEffect {
             return;
         }
 
+        if (this.variant === 'kenneth-reload') {
+            this.drawKennethReload(alpha, progress);
+            return;
+        }
+
         if (this.variant === 'juri-feng') {
             this.drawJuriFeng(alpha, progress);
             return;
@@ -486,6 +491,46 @@ class UltimateEffect {
         ctx.fill();
     }
 
+    drawKennethReload(alpha, progress) {
+        const pulse = Math.sin(this.frame * 0.32) * 0.5 + 0.5;
+        const outerRadius = 24 + this.frame * 1.8;
+        const innerRadius = 12 + this.frame * 1.1;
+
+        const outerGradient = ctx.createRadialGradient(this.x, this.y, innerRadius * 0.2, this.x, this.y, outerRadius);
+        outerGradient.addColorStop(0, `rgba(255, 245, 170, ${alpha * 0.9})`);
+        outerGradient.addColorStop(1, 'rgba(255, 200, 60, 0)');
+        ctx.fillStyle = outerGradient;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, outerRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 220, 90, ${alpha * (0.7 + pulse * 0.2)})`;
+        ctx.lineWidth = 4 * (1 - progress * 0.5);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, innerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 250, 180, ${alpha * 0.9})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(this.x - innerRadius * 0.65, this.y);
+        ctx.lineTo(this.x + innerRadius * 0.65, this.y);
+        ctx.moveTo(this.x, this.y - innerRadius * 0.65);
+        ctx.lineTo(this.x, this.y + innerRadius * 0.65);
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+            const angle = ((Math.PI * 2) / 12) * i + this.frame * 0.08;
+            const distance = outerRadius * (0.55 + (i % 3) * 0.16);
+            const px = this.x + Math.cos(angle) * distance;
+            const py = this.y + Math.sin(angle) * distance;
+            ctx.fillStyle = `rgba(255, 225, 100, ${alpha * 0.8})`;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.2 * (1 - progress * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
     drawJuriFeng(alpha, progress) {
         for (let i = 0; i < 4; i++) {
             const angle = this.frame * 0.16 + i * (Math.PI / 2);
@@ -560,6 +605,8 @@ class Projectile {
         this.vfxTrailKey = options?.vfxTrailKey ?? null;
         this.isMissile = !!options?.isMissile;
         this.noUltimateGain = !!options?.noUltimateGain;
+        this.bounceOnWalls = !!options?.bounceOnWalls;
+        this.persistUntilHit = !!options?.persistUntilHit;
     }
 
     update() {
@@ -582,7 +629,17 @@ class Projectile {
         this.x += this.velocityX;
         this.y += this.velocityY;
 
-        if (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50) {
+        if (this.bounceOnWalls) {
+            if (this.x - this.radius <= 0) {
+                this.x = this.radius;
+                this.velocityX = Math.abs(this.velocityX);
+            } else if (this.x + this.radius >= canvas.width) {
+                this.x = canvas.width - this.radius;
+                this.velocityX = -Math.abs(this.velocityX);
+            }
+        }
+
+        if (!this.persistUntilHit && (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50)) {
             this.active = false;
         }
     }
