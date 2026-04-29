@@ -420,6 +420,10 @@ function ensureLeaderboardEntry(board, username) {
 }
 
 function updateLeaderboardFromMatchStats() {
+    if (gameMode !== 'multiplayer') {
+        return;
+    }
+
     if (gameMode === 'multiplayer' && networkSocket) {
         if (isOnlineHost) {
             networkSocket.emit('submitMatchResult', { matchStats });
@@ -4803,40 +4807,45 @@ function renderMatchStats() {
         const durationLabel = duration > 0 ? `${duration.toFixed(1)}s` : '—';
 
         // Determine current player name for highlighting
+        const showLeaderboard = matchStats.mode === 'multiplayer';
         const currentUsername = getSignedInUsername() || onlineMyName || '';
 
-        const leaderboard = loadLeaderboard();
-        const rows = getSortedLeaderboardRows(leaderboard).slice(0, 10);
-        const rankingHtml = rows.length
-            ? `
-                <table class="ranking-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Player</th>
-                            <th>Wins</th>
-                            <th>Losses</th>
-                            <th>Win Rate</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rows.map((r, idx) => {
-                            const isCurrentUser = currentUsername && normalizeUsername(r.username) === normalizeUsername(currentUsername);
-                            const rowClass = isCurrentUser ? ' class="ranking-current-user"' : '';
-                            const badgeHtml = isCurrentUser ? ' <span class="current-user-badge">YOU</span>' : '';
-                            return `
-                            <tr${rowClass}>
-                                <td>${idx + 1}</td>
-                                <td>${escapeHtml(r.username)}${badgeHtml}</td>
-                                <td>${r.wins}</td>
-                                <td>${r.losses}</td>
-                                <td>${(r.winRate * 100).toFixed(0)}%</td>
-                            </tr>
-                        `}).join('')}
-                    </tbody>
-                </table>
-            `
-            : `<p class="ranking-empty">No ranked players yet. (Only registered accounts are ranked.)</p>`;
+        const rankingHtml = showLeaderboard
+            ? (() => {
+                const leaderboard = loadLeaderboard();
+                const rows = getSortedLeaderboardRows(leaderboard).slice(0, 10);
+                return rows.length
+                    ? `
+                        <table class="ranking-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Player</th>
+                                    <th>Wins</th>
+                                    <th>Losses</th>
+                                    <th>Win Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rows.map((r, idx) => {
+                                    const isCurrentUser = currentUsername && normalizeUsername(r.username) === normalizeUsername(currentUsername);
+                                    const rowClass = isCurrentUser ? ' class="ranking-current-user"' : '';
+                                    const badgeHtml = isCurrentUser ? ' <span class="current-user-badge">YOU</span>' : '';
+                                    return `
+                                    <tr${rowClass}>
+                                        <td>${idx + 1}</td>
+                                        <td>${escapeHtml(r.username)}${badgeHtml}</td>
+                                        <td>${r.wins}</td>
+                                        <td>${r.losses}</td>
+                                        <td>${(r.winRate * 100).toFixed(0)}%</td>
+                                    </tr>
+                                `}).join('')}
+                            </tbody>
+                        </table>
+                    `
+                    : `<p class="ranking-empty">No ranked players yet. (Only registered accounts are ranked.)</p>`;
+            })()
+            : '';
 
         const html = `
             <div class="match-stats-header">
@@ -4872,10 +4881,12 @@ function renderMatchStats() {
                     <p>Ultimates Used: ${p2Stats.ultimatesUsed}</p>
                 </div>
             </div>
+            ${showLeaderboard ? `
             <div class="ranking-section">
                 <h4>OVERALL RANKING</h4>
                 ${rankingHtml}
             </div>
+            ` : ''}
         `;
 
         container.innerHTML = html;
@@ -4907,11 +4918,22 @@ function escapeHtml(value) {
 }
 
 function updateMultiplayerGameOverUI() {
-    if (gameMode !== 'multiplayer') return;
     const buttons = document.querySelectorAll('#game-over-buttons .game-over-btn');
     const restartBtn = buttons?.[0];
     const homeBtn = buttons?.[1];
     if (!restartBtn) return;
+
+    if (gameMode !== 'multiplayer') {
+        restartBtn.textContent = 'RESTART';
+        restartBtn.disabled = false;
+        restartBtn.style.opacity = '1.0';
+        if (homeBtn) {
+            homeBtn.textContent = 'BACK TO MENU';
+            homeBtn.disabled = false;
+            homeBtn.style.opacity = '1.0';
+        }
+        return;
+    }
 
     if (onlineRematchLocal && !onlineRematchRemote) {
         restartBtn.textContent = 'BACK TO ROOM';
