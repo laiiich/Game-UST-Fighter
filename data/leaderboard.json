@@ -1,0 +1,26 @@
+{
+  "cecia": {
+    "username": "cecia",
+    "matches": 3,
+    "wins": 0,
+    "losses": 3,
+    "lastPlayedAt": 1777450867622,
+    "lastCharacterKey": "cindy"
+  },
+  "gibson": {
+    "username": "gibson",
+    "matches": 2,
+    "wins": 1,
+    "losses": 1,
+    "lastPlayedAt": 1777451643961,
+    "lastCharacterKey": "cindy"
+  },
+  "desmond": {
+    "username": "desmond",
+    "matches": 3,
+    "wins": 2,
+    "losses": 1,
+    "lastPlayedAt": 1777451693504,
+    "lastCharacterKey": "dyy"
+  }
+}

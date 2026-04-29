@@ -136,22 +136,270 @@ function clearSession() {
     }
 }
 
+function applyLeaderboardSnapshot(board) {
+    serverLeaderboardCache = board && typeof board === 'object' ? board : {};
+}
+
 function loadLeaderboard() {
-    try {
-        const raw = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (error) {
-        return {};
+    // Return server cache if available (for multiplayer)
+    if (serverLeaderboardCache && typeof serverLeaderboardCache === 'object') {
+        return serverLeaderboardCache;
+    }
+    // Fallback to empty object
+    return {};
+}
+
+function getMultiplayerRoleForPlayer(player) {
+    if (!player) return null;
+    return player.controls?.isPlayer1 ? 'p1' : 'p2';
+}
+
+function getMultiplayerPlayerByRole(role) {
+    if (role === 'p1') return player1 || null;
+    if (role === 'p2') return player2 || null;
+    return null;
+}
+
+function getMultiplayerStatsByRole(role) {
+    if (role === 'p1') return matchStats.player1 || null;
+    if (role === 'p2') return matchStats.player2 || null;
+    return null;
+}
+
+function applyPlayerSnapshotToPlayer(targetPlayer, data) {
+    if (!targetPlayer || !data) return;
+
+    targetPlayer.x = lerp(targetPlayer.x, data.x, 0.9);
+    targetPlayer.y = lerp(targetPlayer.y, data.y, 0.9);
+    targetPlayer.velocityX = data.vx;
+    targetPlayer.velocityY = data.vy;
+    targetPlayer.facingRight = data.facingRight;
+
+    // Only apply HP from per-player snapshots (not full sync block)
+    // Full sync block handles authoritative HP updates
+    if (typeof data.hp === 'number' && targetPlayer.health > data.hp) {
+        targetPlayer.health = data.hp;
+    }
+    const hpBarId = targetPlayer.controls?.isPlayer1 ? 'player1-health' : 'player2-health';
+    const hpBar = document.getElementById(hpBarId);
+    if (hpBar) {
+        hpBar.style.width = Math.max(0, (targetPlayer.health / targetPlayer.maxHealth) * 100) + '%';
+    }
+
+    if (typeof data.ult === 'number') {
+        targetPlayer.ultimate = clamp(data.ult, 0, targetPlayer.maxUltimate);
+        targetPlayer.gainUltimate(0);
+    }
+
+    if (typeof data.blockStamina === 'number') {
+        const incoming = clamp(data.blockStamina, 0, targetPlayer.maxBlockStamina);
+        if (Math.abs(targetPlayer.blockStamina - incoming) > 6) {
+            targetPlayer.blockStamina = incoming;
+            if (typeof data.blockCooldown === 'number') {
+                targetPlayer.blockCooldown = Math.max(0, data.blockCooldown);
+            }
+            targetPlayer.updateBlockStaminaDisplay();
+        }
+    }
+
+    if (typeof data.shieldDisabledFrames === 'number') {
+        targetPlayer.shieldDisabledFrames = Math.max(0, Math.floor(data.shieldDisabledFrames));
+    }
+    if (typeof data.infiniteShieldFrames === 'number') {
+        targetPlayer.infiniteShieldFrames = Math.max(0, Math.floor(data.infiniteShieldFrames));
+    }
+
+    if (typeof data.throwAmmo === 'number') {
+        const incomingAmmo = clamp(data.throwAmmo, 0, 99);
+        if (Math.abs(targetPlayer.throwAmmo - incomingAmmo) > 1) {
+            targetPlayer.throwAmmo = incomingAmmo;
+            const ammoId = targetPlayer.controls?.isPlayer1 ? 'p1-throw-ammo' : 'p2-throw-ammo';
+            const ammoNode = document.getElementById(ammoId);
+            if (ammoNode) ammoNode.textContent = String(targetPlayer.throwAmmo);
+        }
     }
 }
 
-function saveLeaderboard(board) {
-    try {
-        localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(board || {}));
-    } catch (error) {
-        // Ignore
+function applyIncomingMultiplayerStateSnapshot(data) {
+    if (!data) return;
+    
+    // Skip stale packets from previous rounds
+    if (gameMode === 'multiplayer' && typeof data.roundSeq === 'number' && data.roundSeq !== onlineRoundSeq) {
+        return;
+    }
+    
+    // Guard against applying state during game initialization (before gameRunning is set but after players created)
+    // However, ALWAYS allow final roundOver signals even if gameRunning is false
+    const isGameEndSignal = data.sync?.roundOver === true;
+    if (!gameRunning && !roundOver && !isGameEndSignal) {
+        return;
+    }
+
+    const role = data.subjectRole === 'p1' || data.subjectRole === 'p2'
+        ? data.subjectRole
+        : (onlinePlayerNumber === 2 ? 'p1' : 'p2');
+    const targetPlayer = getMultiplayerPlayerByRole(role);
+    if (targetPlayer) {
+        applyPlayerSnapshotToPlayer(targetPlayer, data);
+    }
+
+    const targetStats = getMultiplayerStatsByRole(role);
+    if (targetStats && data.matchStats) {
+        targetStats.damageDealt = data.matchStats.damageDealt || 0;
+        targetStats.damageTaken = data.matchStats.damageTaken || 0;
+        targetStats.hitsLanded = data.matchStats.hitsLanded || 0;
+        targetStats.guardBreaks = data.matchStats.guardBreaks || 0;
+        targetStats.maxCombo = data.matchStats.maxCombo || 0;
+        targetStats.blocks = data.matchStats.blocks || 0;
+        targetStats.parries = data.matchStats.parries || 0;
+        targetStats.throws = data.matchStats.throws || 0;
+        targetStats.ultimatesUsed = data.matchStats.ultimatesUsed || 0;
+    }
+
+    if (data.sync && player1 && player2) {
+        const { p1Hp, p2Hp, p1Ult, p2Ult, p1BlockStamina, p2BlockStamina, p1BlockCooldown, p2BlockCooldown, p1ShieldDisabledFrames, p2ShieldDisabledFrames, p1InfiniteShieldFrames, p2InfiniteShieldFrames, p1ThrowAmmo, p2ThrowAmmo, time, roundOver: syncedRoundOver } = data.sync;
+        // Authoritative HP sync from host (full sync block overrides all local changes)
+        if (typeof p1Hp === 'number') {
+            player1.health = clamp(p1Hp, 0, player1.maxHealth);
+            const bar = document.getElementById('player1-health');
+            if (bar) bar.style.width = Math.max(0, (player1.health / player1.maxHealth) * 100) + '%';
+        }
+        if (typeof p2Hp === 'number') {
+            player2.health = clamp(p2Hp, 0, player2.maxHealth);
+            const bar = document.getElementById('player2-health');
+            if (bar) bar.style.width = Math.max(0, (player2.health / player2.maxHealth) * 100) + '%';
+        }
+
+        if (typeof p1Ult === 'number') {
+            player1.ultimate = clamp(p1Ult, 0, player1.maxUltimate);
+            player1.gainUltimate(0);
+        }
+        if (typeof p2Ult === 'number') {
+            player2.ultimate = clamp(p2Ult, 0, player2.maxUltimate);
+            player2.gainUltimate(0);
+        }
+
+        if (typeof p1BlockStamina === 'number') {
+            const incoming = clamp(p1BlockStamina, 0, player1.maxBlockStamina);
+            if (Math.abs(player1.blockStamina - incoming) > 6) {
+                player1.blockStamina = incoming;
+                if (typeof p1BlockCooldown === 'number') {
+                    player1.blockCooldown = Math.max(0, p1BlockCooldown);
+                }
+                player1.updateBlockStaminaDisplay();
+            }
+        }
+        if (typeof p2BlockStamina === 'number') {
+            const incoming = clamp(p2BlockStamina, 0, player2.maxBlockStamina);
+            if (Math.abs(player2.blockStamina - incoming) > 6) {
+                player2.blockStamina = incoming;
+                if (typeof p2BlockCooldown === 'number') {
+                    player2.blockCooldown = Math.max(0, p2BlockCooldown);
+                }
+                player2.updateBlockStaminaDisplay();
+            }
+        }
+
+        if (typeof p1ShieldDisabledFrames === 'number') player1.shieldDisabledFrames = Math.max(0, Math.floor(p1ShieldDisabledFrames));
+        if (typeof p2ShieldDisabledFrames === 'number') player2.shieldDisabledFrames = Math.max(0, Math.floor(p2ShieldDisabledFrames));
+        if (typeof p1InfiniteShieldFrames === 'number') player1.infiniteShieldFrames = Math.max(0, Math.floor(p1InfiniteShieldFrames));
+        if (typeof p2InfiniteShieldFrames === 'number') player2.infiniteShieldFrames = Math.max(0, Math.floor(p2InfiniteShieldFrames));
+
+        if (typeof p1ThrowAmmo === 'number') {
+            player1.throwAmmo = clamp(p1ThrowAmmo, 0, 99);
+            const node = document.getElementById('p1-throw-ammo');
+            if (node) node.textContent = String(player1.throwAmmo);
+        }
+        if (typeof p2ThrowAmmo === 'number') {
+            player2.throwAmmo = clamp(p2ThrowAmmo, 0, 99);
+            const node = document.getElementById('p2-throw-ammo');
+            if (node) node.textContent = String(player2.throwAmmo);
+        }
+        if (typeof time === 'number') {
+            gameTime = time;
+            const t = document.getElementById('timer');
+            if (t) t.textContent = gameTime;
+        }
+
+        // Sync map environment state from host
+        if (typeof data.sync.mapActive === 'boolean') {
+            mapEventState.active = data.sync.mapActive;
+        }
+        if (typeof data.sync.mapKind === 'string' || data.sync.mapKind === null) {
+            mapEventState.kind = data.sync.mapKind;
+        }
+        if (typeof data.sync.mapLevel === 'number') {
+            mapEventState.level = data.sync.mapLevel;
+        }
+        if (typeof data.sync.mapDurationMs === 'number') {
+            mapEventState.durationMs = data.sync.mapDurationMs;
+        }
+        if (typeof data.sync.mapRemainingMs === 'number') {
+            mapEventState.remainingMs = data.sync.mapRemainingMs;
+        }
+        if (typeof data.sync.mapWindDirection === 'number') {
+            mapEventState.windDirection = data.sync.mapWindDirection;
+        }
+        if (typeof data.sync.mapWindSpeedPerFrame === 'number') {
+            mapEventState.windSpeedPerFrame = data.sync.mapWindSpeedPerFrame;
+        }
+        if (typeof data.sync.mapWindVisualPhase === 'number') {
+            mapEventState.windVisualPhase = data.sync.mapWindVisualPhase;
+        }
+        if (typeof data.sync.mapDarknessMaxAlpha === 'number') {
+            mapEventState.darknessMaxAlpha = data.sync.mapDarknessMaxAlpha;
+        }
+        if (typeof data.sync.mapDarknessHoldMs === 'number') {
+            mapEventState.darknessHoldMs = data.sync.mapDarknessHoldMs;
+        }
+        if (typeof data.sync.mapDarknessFadeMs === 'number') {
+            mapEventState.darknessFadeMs = data.sync.mapDarknessFadeMs;
+        }
+        if (typeof data.sync.mapStarSpawnMs === 'number') {
+            mapEventState.starSpawnMs = data.sync.mapStarSpawnMs;
+        }
+        if (typeof data.sync.mapStarTargetCount === 'number') {
+            mapEventState.starTargetCount = data.sync.mapStarTargetCount;
+        }
+        // Note: We don't sync individual star positions; they're regenerated client-side each frame
+
+        // Sync opponent name and character for matchStats if this is a remote player's final state
+        if (syncedRoundOver) {
+            const role = data.subjectRole === 'p1' ? 'p1' : (data.subjectRole === 'p2' ? 'p2' : (onlinePlayerNumber === 2 ? 'p1' : 'p2'));
+            if (role === 'p1' && data.matchStats) {
+                matchStats.player1.damageDealt = data.matchStats.damageDealt || 0;
+                matchStats.player1.damageTaken = data.matchStats.damageTaken || 0;
+                matchStats.player1.hitsLanded = data.matchStats.hitsLanded || 0;
+                matchStats.player1.guardBreaks = data.matchStats.guardBreaks || 0;
+                matchStats.player1.maxCombo = data.matchStats.maxCombo || 0;
+                matchStats.player1.blocks = data.matchStats.blocks || 0;
+                matchStats.player1.parries = data.matchStats.parries || 0;
+                matchStats.player1.throws = data.matchStats.throws || 0;
+                matchStats.player1.ultimatesUsed = data.matchStats.ultimatesUsed || 0;
+            }
+            if (role === 'p2' && data.matchStats) {
+                matchStats.player2.damageDealt = data.matchStats.damageDealt || 0;
+                matchStats.player2.damageTaken = data.matchStats.damageTaken || 0;
+                matchStats.player2.hitsLanded = data.matchStats.hitsLanded || 0;
+                matchStats.player2.guardBreaks = data.matchStats.guardBreaks || 0;
+                matchStats.player2.maxCombo = data.matchStats.maxCombo || 0;
+                matchStats.player2.blocks = data.matchStats.blocks || 0;
+                matchStats.player2.parries = data.matchStats.parries || 0;
+                matchStats.player2.throws = data.matchStats.throws || 0;
+                matchStats.player2.ultimatesUsed = data.matchStats.ultimatesUsed || 0;
+            }
+            
+            // Re-render if already at round over (stats were updated after first render)
+            if (roundOver) {
+                console.log('[applyIncomingMultiplayerStateSnapshot] Re-rendering stats after remote player data');
+                renderMatchStats();
+            }
+        }
+        
+        // Allow round-end signals always
+        if (syncedRoundOver && !roundOver) {
+            endRound();
+        }
     }
 }
 
@@ -172,6 +420,13 @@ function ensureLeaderboardEntry(board, username) {
 }
 
 function updateLeaderboardFromMatchStats() {
+    if (gameMode === 'multiplayer' && networkSocket) {
+        if (isOnlineHost) {
+            networkSocket.emit('submitMatchResult', { matchStats });
+        }
+        return;
+    }
+
     const board = loadLeaderboard();
 
     const p1Name = normalizeUsername(matchStats.player1?.name);
@@ -253,7 +508,8 @@ function setHomeError(nodeId, message) {
 function updateHomeAuthUI() {
     const username = getSignedInUsername();
     const status = document.getElementById('auth-status');
-    const pairStatus = document.getElementById('pair-status');
+    const onlineTabStatus = document.getElementById('online-tab-status');
+    const onlineRoomBtn = document.querySelector('.online-room-btn');
     const tabs = document.getElementById('auth-tabs');
     const loginPane = document.getElementById('auth-pane-login');
     const registerPane = document.getElementById('auth-pane-register');
@@ -261,8 +517,14 @@ function updateHomeAuthUI() {
     if (status) {
         status.textContent = username ? `Signed in as: ${username}` : 'Not signed in.';
     }
-    if (pairStatus && !pairStatus.dataset.locked) {
-        pairStatus.textContent = username ? 'Status: idle' : 'Status: sign in required';
+    if (onlineTabStatus) {
+        onlineTabStatus.textContent = username
+            ? 'Open the room browser to quick join, create, or pick a room.'
+            : 'Sign in to enter online rooms.';
+    }
+    if (onlineRoomBtn) {
+        onlineRoomBtn.disabled = !username;
+        onlineRoomBtn.style.opacity = username ? '1' : '0.55';
     }
 
     const signedIn = !!username;
@@ -270,6 +532,28 @@ function updateHomeAuthUI() {
     if (signedInActions) signedInActions.style.display = signedIn ? 'flex' : 'none';
     if (loginPane) loginPane.style.display = signedIn ? 'none' : '';
     if (registerPane) registerPane.style.display = signedIn ? 'none' : '';
+}
+
+function setMainMenuTab(tabKey) {
+    const key = tabKey === 'online' ? 'online' : 'local';
+    activeMainMenuTab = key;
+
+    const localTab = document.getElementById('main-tab-local');
+    const onlineTab = document.getElementById('main-tab-online');
+    const localPane = document.getElementById('main-pane-local');
+    const onlinePane = document.getElementById('main-pane-online');
+
+    if (localTab) {
+        localTab.classList.toggle('active', key === 'local');
+        localTab.setAttribute('aria-selected', key === 'local' ? 'true' : 'false');
+    }
+    if (onlineTab) {
+        onlineTab.classList.toggle('active', key === 'online');
+        onlineTab.setAttribute('aria-selected', key === 'online' ? 'true' : 'false');
+    }
+    if (localPane) localPane.classList.toggle('active', key === 'local');
+    if (onlinePane) onlinePane.classList.toggle('active', key === 'online');
+    updateHomeAuthUI();
 }
 
 function setAuthTab(tabKey) {
@@ -353,33 +637,11 @@ function handleLogout() {
 }
 
 function startPairUpFromHome() {
-    const username = getSignedInUsername();
-    const pairStatus = document.getElementById('pair-status');
-    if (!username) {
-        if (pairStatus) pairStatus.textContent = 'Status: sign in required';
-        return;
-    }
-    if (pairStatus) {
-        pairStatus.dataset.locked = '1';
-        pairStatus.textContent = 'Status: connecting...';
-    }
-    openMultiplayerSetup();
+    openOnlineRoomBrowser();
 }
 
 function openMultiplayerMode() {
-    const username = getSignedInUsername();
-    if (!username) {
-        alert('Please sign in first to play online multiplayer.');
-        return;
-    }
-
-    if (!onlineOpponentName) {
-        alert('Not matched yet. Starting matchmaking… please wait for an opponent.');
-        startPairUpFromHome();
-        return;
-    }
-
-    openMultiplayerSetup();
+    openOnlineRoomBrowser();
 }
 
 function getProjectDetailsHtml() {
@@ -416,6 +678,82 @@ function clamp(value, min, max) {
 
 function lerp(current, target, alpha) {
     return current + (target - current) * alpha;
+}
+
+function sendMultiplayerStateSnapshot(subjectPlayer = null, options = {}) {
+    const playerToSend = subjectPlayer || (onlinePlayerNumber === 2 ? player2 : player1);
+    if (gameMode !== 'multiplayer' || !networkSocket || !playerToSend) {
+        return;
+    }
+
+    const subjectRole = getMultiplayerRoleForPlayer(playerToSend) || (onlinePlayerNumber === 2 ? 'p2' : 'p1');
+    const myStats = subjectRole === 'p2' ? matchStats.player2 : matchStats.player1;
+    const payload = {
+        roundSeq: onlineRoundSeq,
+        subjectRole,
+        x: playerToSend.x,
+        y: playerToSend.y,
+        vx: playerToSend.velocityX,
+        vy: playerToSend.velocityY,
+        hp: playerToSend.health,
+        ult: playerToSend.ultimate,
+        blockStamina: playerToSend.blockStamina,
+        blockCooldown: playerToSend.blockCooldown,
+        shieldDisabledFrames: playerToSend.shieldDisabledFrames,
+        infiniteShieldFrames: playerToSend.infiniteShieldFrames,
+        throwAmmo: playerToSend.throwAmmo,
+        facingRight: playerToSend.facingRight,
+        state: playerToSend.animationState,
+        matchStats: {
+            damageDealt: myStats.damageDealt,
+            damageTaken: myStats.damageTaken,
+            hitsLanded: myStats.hitsLanded,
+            guardBreaks: myStats.guardBreaks,
+            maxCombo: myStats.maxCombo,
+            blocks: myStats.blocks,
+            parries: myStats.parries,
+            throws: myStats.throws,
+            ultimatesUsed: myStats.ultimatesUsed
+        }
+    };
+
+    if ((options.includeFullSync !== false) && isOnlineHost && player1 && player2) {
+        payload.sync = {
+            roundSeq: onlineRoundSeq,
+            p1Hp: player1.health,
+            p2Hp: player2.health,
+            p1Ult: player1.ultimate,
+            p2Ult: player2.ultimate,
+            p1BlockStamina: player1.blockStamina,
+            p2BlockStamina: player2.blockStamina,
+            p1BlockCooldown: player1.blockCooldown,
+            p2BlockCooldown: player2.blockCooldown,
+            p1ShieldDisabledFrames: player1.shieldDisabledFrames,
+            p2ShieldDisabledFrames: player2.shieldDisabledFrames,
+            p1InfiniteShieldFrames: player1.infiniteShieldFrames,
+            p2InfiniteShieldFrames: player2.infiniteShieldFrames,
+            p1ThrowAmmo: player1.throwAmmo,
+            p2ThrowAmmo: player2.throwAmmo,
+            time: gameTime,
+            // Map environment state sync (host authoritative)
+            mapActive: mapEventState.active,
+            mapKind: mapEventState.kind,
+            mapLevel: mapEventState.level,
+            mapDurationMs: mapEventState.durationMs,
+            mapRemainingMs: mapEventState.remainingMs,
+            mapWindDirection: mapEventState.windDirection,
+            mapWindSpeedPerFrame: mapEventState.windSpeedPerFrame,
+            mapWindVisualPhase: mapEventState.windVisualPhase,
+            mapDarknessMaxAlpha: mapEventState.darknessMaxAlpha,
+            mapDarknessHoldMs: mapEventState.darknessHoldMs,
+            mapDarknessFadeMs: mapEventState.darknessFadeMs,
+            mapStarCount: mapEventState.stars.length,
+            mapStarSpawnMs: mapEventState.starSpawnMs,
+            mapStarTargetCount: mapEventState.starTargetCount
+        };
+    }
+
+    networkSocket.emit('playerState', payload);
 }
 
 function drawEffectSprite(effectKey, x, y, size, options = {}) {
@@ -631,7 +969,7 @@ const CHARACTER_PROFILES = {
         perk: {
             moveSpeedMultiplier: 1.25,
             gravityFieldRadius: 145,
-            gravityFieldDamage: 1.4,
+            gravityFieldDamage: 1.0,
             gravityFieldTickFrames: 18,
             gravityFieldPullStrength: 0.45
         },
@@ -641,11 +979,12 @@ const CHARACTER_PROFILES = {
             type: 'aura',
             kind: 'aura',
             durationFrames: 300,
-            radius: 190,
+            radius: 120,
             tickIntervalFrames: 12,
-            damagePerTick: 5,
-            pullStrength: 1.15,
-            pullRadius: 260,
+            damagePerTick: 1.5,
+            pullStrength: 1.85,
+            pullRadius: 210,
+            followOwner: true,
             applySlowPercent: 0.2,
             applySlowFrames: 20
         }
@@ -883,6 +1222,15 @@ let onlineMyName = null;
 let onlineOpponentName = null;
 let onlinePaused = false;
 let onlineRoundSeq = 0;
+let activeMainMenuTab = 'local';
+let onlineRoomList = [];
+let onlineCurrentRoom = null;
+let onlineSelectedRoomId = null;
+let onlineRoomBrowserMessage = '';
+let onlineSocketHandlersBound = false;
+let onlineRoomRefreshTimer = null;
+let onlineRoomPasswordContext = null;
+let serverLeaderboardCache = null;
 
 const performanceTelemetry = {
     fps: 0,
@@ -2387,7 +2735,12 @@ class Fighter {
         this.ultimate = 0;
         this.gainUltimate(0);
 
-        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant), MAX_HIT_EFFECTS);
+        pushCapped(hitEffects, new UltimateEffect(this.x, this.y - this.bodyHeight, ultimateProfile?.effectVariant, ultimateProfile?.effectVariant === 'wind-domain' && ultimateProfile.followOwner ? {
+            followSource: this,
+            followOffsetX: 0,
+            followOffsetY: -this.bodyHeight * 0.6,
+            maxFrames: durationFrames
+        } : {}), MAX_HIT_EFFECTS);
     }
 
     performAerialRushUltimate(ultimateProfile) {
@@ -3242,6 +3595,8 @@ class Fighter {
         if (healthBar) {
             healthBar.style.width = healthPercent + '%';
         }
+
+        sendMultiplayerStateSnapshot(this, { includeFullSync: false });
 
         if (this.isGuardBroken) {
             return {
@@ -4388,92 +4743,158 @@ function applyMatchIdentity() {
 
 function renderMatchStats() {
     const container = document.getElementById('match-stats');
-    if (!container) return;
+    if (!container) {
+        console.warn('[renderMatchStats] Container #match-stats not found');
+        return;
+    }
 
-    const p1Name = matchStats.player1?.name || 'Player 1';
-    const p2Name = matchStats.player2?.name || (gameMode === 'cpu' ? `CPU (${cpuDifficulty.toUpperCase()})` : 'Player 2');
-    const p1 = matchStats.player1;
-    const p2 = matchStats.player2;
+    try {
+        console.log('[renderMatchStats] Starting render with matchStats:', {
+            winner: matchStats.winner,
+            mode: matchStats.mode,
+            p1Name: matchStats.player1?.name,
+            p2Name: matchStats.player2?.name,
+            p1Damage: matchStats.player1?.damageDealt,
+            p2Damage: matchStats.player2?.damageDealt
+        });
 
-    let winnerLine = 'DRAW!';
-    if (matchStats.winner === 'player1') winnerLine = `${p1Name} WINS!`;
-    if (matchStats.winner === 'player2' || matchStats.winner === 'cpu') winnerLine = `${p2Name} WINS!`;
+        const p1Name = matchStats.player1?.name || 'Player 1';
+        const p2Name = matchStats.player2?.name || (gameMode === 'cpu' ? `CPU (${cpuDifficulty.toUpperCase()})` : 'Player 2');
+        const p1 = matchStats.player1 || {};
+        const p2 = matchStats.player2 || {};
 
-    const modeLabel = matchStats.mode === 'cpu'
-        ? 'CPU'
-        : (matchStats.mode === 'multiplayer' ? 'ONLINE' : (matchStats.mode === 'training' ? 'TRAINING' : 'LOCAL'));
+        // Provide defaults for missing stats
+        const p1Stats = {
+            damageDealt: p1.damageDealt ?? 0,
+            damageTaken: p1.damageTaken ?? 0,
+            hitsLanded: p1.hitsLanded ?? 0,
+            guardBreaks: p1.guardBreaks ?? 0,
+            maxCombo: p1.maxCombo ?? 0,
+            blocks: p1.blocks ?? 0,
+            parries: p1.parries ?? 0,
+            throws: p1.throws ?? 0,
+            ultimatesUsed: p1.ultimatesUsed ?? 0
+        };
 
-    const duration = Math.max(0, Number(matchStats.durationSeconds || 0));
-    const durationLabel = duration > 0 ? `${duration.toFixed(1)}s` : '—';
+        const p2Stats = {
+            damageDealt: p2.damageDealt ?? 0,
+            damageTaken: p2.damageTaken ?? 0,
+            hitsLanded: p2.hitsLanded ?? 0,
+            guardBreaks: p2.guardBreaks ?? 0,
+            maxCombo: p2.maxCombo ?? 0,
+            blocks: p2.blocks ?? 0,
+            parries: p2.parries ?? 0,
+            throws: p2.throws ?? 0,
+            ultimatesUsed: p2.ultimatesUsed ?? 0
+        };
 
-    const leaderboard = loadLeaderboard();
-    const rows = getSortedLeaderboardRows(leaderboard).slice(0, 10);
-    const rankingHtml = rows.length
-        ? `
-            <table class="ranking-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Player</th>
-                        <th>Wins</th>
-                        <th>Losses</th>
-                        <th>Win Rate</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${rows.map((r, idx) => `
+        let winnerLine = 'DRAW!';
+        if (matchStats.winner === 'player1') winnerLine = `${p1Name} WINS!`;
+        if (matchStats.winner === 'player2' || matchStats.winner === 'cpu') winnerLine = `${p2Name} WINS!`;
+
+        const modeLabel = (() => {
+            if (matchStats.mode === 'cpu') return 'CPU';
+            if (matchStats.mode === 'multiplayer') return 'ONLINE';
+            if (matchStats.mode === 'training') return 'TRAINING';
+            return 'LOCAL';
+        })();
+
+        const duration = Math.max(0, Number(matchStats.durationSeconds || 0));
+        const durationLabel = duration > 0 ? `${duration.toFixed(1)}s` : '—';
+
+        // Determine current player name for highlighting
+        const currentUsername = getSignedInUsername() || onlineMyName || '';
+
+        const leaderboard = loadLeaderboard();
+        const rows = getSortedLeaderboardRows(leaderboard).slice(0, 10);
+        const rankingHtml = rows.length
+            ? `
+                <table class="ranking-table">
+                    <thead>
                         <tr>
-                            <td>${idx + 1}</td>
-                            <td>${escapeHtml(r.username)}</td>
-                            <td>${r.wins}</td>
-                            <td>${r.losses}</td>
-                            <td>${(r.winRate * 100).toFixed(0)}%</td>
+                            <th>#</th>
+                            <th>Player</th>
+                            <th>Wins</th>
+                            <th>Losses</th>
+                            <th>Win Rate</th>
                         </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `
-        : `<p class="ranking-empty">No ranked players yet. (Only registered accounts are ranked.)</p>`;
+                    </thead>
+                    <tbody>
+                        ${rows.map((r, idx) => {
+                            const isCurrentUser = currentUsername && normalizeUsername(r.username) === normalizeUsername(currentUsername);
+                            const rowClass = isCurrentUser ? ' class="ranking-current-user"' : '';
+                            const badgeHtml = isCurrentUser ? ' <span class="current-user-badge">YOU</span>' : '';
+                            return `
+                            <tr${rowClass}>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(r.username)}${badgeHtml}</td>
+                                <td>${r.wins}</td>
+                                <td>${r.losses}</td>
+                                <td>${(r.winRate * 100).toFixed(0)}%</td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `
+            : `<p class="ranking-empty">No ranked players yet. (Only registered accounts are ranked.)</p>`;
 
-    container.innerHTML = `
-        <div class="match-stats-header">
-            <h3>GAME OVER</h3>
-        </div>
-        <div class="match-summary">
-            <p><strong>Result:</strong> ${escapeHtml(winnerLine)}</p>
-            <p><strong>Mode:</strong> ${modeLabel} <span class="summary-sep">•</span> <strong>Duration:</strong> ${durationLabel}</p>
-        </div>
-        <div class="stats-grid">
-            <div class="stats-card">
-                <h4>${escapeHtml(p1Name)}${p1.characterKey ? ` <span class="stats-sub">(${escapeHtml(p1.characterKey)})</span>` : ''}</h4>
-                <p>Damage Dealt: ${p1.damageDealt.toFixed(1)}</p>
-                <p>Damage Taken: ${p1.damageTaken.toFixed(1)}</p>
-                <p>Hits Landed: ${p1.hitsLanded}</p>
-                <p>Guard Breaks: ${p1.guardBreaks}</p>
-                <p>Max Combo: ${p1.maxCombo}</p>
-                <p>Blocks: ${p1.blocks}</p>
-                <p>Parries: ${p1.parries}</p>
-                <p>Throws: ${p1.throws}</p>
-                <p>Ultimates Used: ${p1.ultimatesUsed}</p>
+        const html = `
+            <div class="match-stats-header">
+                <h3>GAME OVER</h3>
             </div>
-            <div class="stats-card">
-                <h4>${escapeHtml(p2Name)}${p2.characterKey ? ` <span class="stats-sub">(${escapeHtml(p2.characterKey)})</span>` : ''}</h4>
-                <p>Damage Dealt: ${p2.damageDealt.toFixed(1)}</p>
-                <p>Damage Taken: ${p2.damageTaken.toFixed(1)}</p>
-                <p>Hits Landed: ${p2.hitsLanded}</p>
-                <p>Guard Breaks: ${p2.guardBreaks}</p>
-                <p>Max Combo: ${p2.maxCombo}</p>
-                <p>Blocks: ${p2.blocks}</p>
-                <p>Parries: ${p2.parries}</p>
-                <p>Throws: ${p2.throws}</p>
-                <p>Ultimates Used: ${p2.ultimatesUsed}</p>
+            <div class="match-summary">
+                <p><strong>Result:</strong> ${escapeHtml(winnerLine)}</p>
+                <p><strong>Mode:</strong> ${modeLabel} <span class="summary-sep">•</span> <strong>Duration:</strong> ${durationLabel}</p>
             </div>
-        </div>
-        <div class="ranking-section">
-            <h4>OVERALL RANKING</h4>
-            ${rankingHtml}
-        </div>
-    `;
+            <div class="stats-grid">
+                <div class="stats-card">
+                    <h4>${escapeHtml(p1Name)}${p1.characterKey ? ` <span class="stats-sub">(${escapeHtml(p1.characterKey)})</span>` : ''}</h4>
+                    <p>Damage Dealt: ${p1Stats.damageDealt.toFixed(1)}</p>
+                    <p>Damage Taken: ${p1Stats.damageTaken.toFixed(1)}</p>
+                    <p>Hits Landed: ${p1Stats.hitsLanded}</p>
+                    <p>Guard Breaks: ${p1Stats.guardBreaks}</p>
+                    <p>Max Combo: ${p1Stats.maxCombo}</p>
+                    <p>Blocks: ${p1Stats.blocks}</p>
+                    <p>Parries: ${p1Stats.parries}</p>
+                    <p>Throws: ${p1Stats.throws}</p>
+                    <p>Ultimates Used: ${p1Stats.ultimatesUsed}</p>
+                </div>
+                <div class="stats-card">
+                    <h4>${escapeHtml(p2Name)}${p2.characterKey ? ` <span class="stats-sub">(${escapeHtml(p2.characterKey)})</span>` : ''}</h4>
+                    <p>Damage Dealt: ${p2Stats.damageDealt.toFixed(1)}</p>
+                    <p>Damage Taken: ${p2Stats.damageTaken.toFixed(1)}</p>
+                    <p>Hits Landed: ${p2Stats.hitsLanded}</p>
+                    <p>Guard Breaks: ${p2Stats.guardBreaks}</p>
+                    <p>Max Combo: ${p2Stats.maxCombo}</p>
+                    <p>Blocks: ${p2Stats.blocks}</p>
+                    <p>Parries: ${p2Stats.parries}</p>
+                    <p>Throws: ${p2Stats.throws}</p>
+                    <p>Ultimates Used: ${p2Stats.ultimatesUsed}</p>
+                </div>
+            </div>
+            <div class="ranking-section">
+                <h4>OVERALL RANKING</h4>
+                ${rankingHtml}
+            </div>
+        `;
+
+        container.innerHTML = html;
+        console.log('[renderMatchStats] Render complete. Container innerHTML length:', container.innerHTML.length);
+    } catch (error) {
+        console.error('[renderMatchStats] Error during render:', error);
+        const container = document.getElementById('match-stats');
+        if (container) {
+            container.innerHTML = `
+                <div class="match-stats-header">
+                    <h3>GAME OVER</h3>
+                </div>
+                <div class="match-summary">
+                    <p><strong>Result:</strong> Game Finished</p>
+                    <p style="color: #ffd700;"><em>Stats temporarily unavailable</em></p>
+                </div>
+            `;
+        }
+    }
 }
 
 function escapeHtml(value) {
@@ -4489,18 +4910,29 @@ function updateMultiplayerGameOverUI() {
     if (gameMode !== 'multiplayer') return;
     const buttons = document.querySelectorAll('#game-over-buttons .game-over-btn');
     const restartBtn = buttons?.[0];
+    const homeBtn = buttons?.[1];
     if (!restartBtn) return;
 
     if (onlineRematchLocal && !onlineRematchRemote) {
-        restartBtn.textContent = 'WAITING...';
+        restartBtn.textContent = 'BACK TO ROOM';
         restartBtn.disabled = true;
         restartBtn.style.opacity = '0.7';
+        if (homeBtn) {
+            homeBtn.textContent = 'BACK TO MENU';
+            homeBtn.disabled = true;
+            homeBtn.style.opacity = '0.7';
+        }
         return;
     }
 
-    restartBtn.textContent = 'RESTART';
+    restartBtn.textContent = 'BACK TO ROOM';
     restartBtn.disabled = false;
     restartBtn.style.opacity = '1.0';
+    if (homeBtn) {
+        homeBtn.textContent = 'BACK TO MENU';
+        homeBtn.disabled = false;
+        homeBtn.style.opacity = '1.0';
+    }
 }
 
 function maybeStartOnlineRematch() {
@@ -4524,8 +4956,7 @@ function handleGameOverRestart() {
 
     onlineRematchLocal = true;
     updateMultiplayerGameOverUI();
-    networkSocket.emit('gameOverAction', { type: 'restart' });
-    maybeStartOnlineRematch();
+    returnToRoomBrowserFromGameOver(true);
 }
 
 function handleGameOverBackToHome() {
@@ -4616,6 +5047,8 @@ function createMapEventState() {
         sundialNextTickP2: 0,
 
         darknessMaxAlpha: 0,
+        darknessHoldMs: 0,
+        darknessFadeMs: 0,
 
         stars: [],
         starSpawnMs: 0,
@@ -4914,6 +5347,7 @@ function endRound() {
 
     if (gameMode === 'multiplayer' && networkSocket && isOnlineHost && player1 && player2) {
         const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
+        const myStats = onlinePlayerNumber === 2 ? matchStats.player2 : matchStats.player1;
         const payload = {
             roundSeq: onlineRoundSeq,
             x: myPlayer.x,
@@ -4927,6 +5361,17 @@ function endRound() {
             throwAmmo: myPlayer.throwAmmo,
             facingRight: myPlayer.facingRight,
             state: myPlayer.animationState,
+            matchStats: {
+                damageDealt: myStats.damageDealt,
+                damageTaken: myStats.damageTaken,
+                hitsLanded: myStats.hitsLanded,
+                guardBreaks: myStats.guardBreaks,
+                maxCombo: myStats.maxCombo,
+                blocks: myStats.blocks,
+                parries: myStats.parries,
+                throws: myStats.throws,
+                ultimatesUsed: myStats.ultimatesUsed
+            },
             sync: {
                 roundSeq: onlineRoundSeq,
                 p1Hp: player1.health,
@@ -5112,6 +5557,12 @@ function backToMenu() {
         networkSocket.disconnect();
         networkSocket = null;
     }
+    stopOnlineRoomAutoRefresh();
+    onlineSocketHandlersBound = false;
+    onlineRoomList = [];
+    onlineCurrentRoom = null;
+    onlineSelectedRoomId = null;
+    onlineRoomBrowserMessage = '';
 
     closePauseMenu();
 
@@ -5733,46 +6184,7 @@ function updateGameState(frameMs, timestamp) {
 
             if (gameMode === 'multiplayer' && networkSocket) {
                 const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
-                const payload = {
-                    roundSeq: onlineRoundSeq,
-                    x: myPlayer.x,
-                    y: myPlayer.y,
-                    vx: myPlayer.velocityX,
-                    vy: myPlayer.velocityY,
-                    hp: myPlayer.health,
-                    ult: myPlayer.ultimate,
-                    blockStamina: myPlayer.blockStamina,
-                    blockCooldown: myPlayer.blockCooldown,
-                    shieldDisabledFrames: myPlayer.shieldDisabledFrames,
-                    infiniteShieldFrames: myPlayer.infiniteShieldFrames,
-                    throwAmmo: myPlayer.throwAmmo,
-                    facingRight: myPlayer.facingRight,
-                    state: myPlayer.animationState
-                };
-
-                // Host sync: send both players' HP + timer.
-                if (isOnlineHost && player1 && player2) {
-                    payload.sync = {
-                        roundSeq: onlineRoundSeq,
-                        p1Hp: player1.health,
-                        p2Hp: player2.health,
-                        p1Ult: player1.ultimate,
-                        p2Ult: player2.ultimate,
-                        p1BlockStamina: player1.blockStamina,
-                        p2BlockStamina: player2.blockStamina,
-                        p1BlockCooldown: player1.blockCooldown,
-                        p2BlockCooldown: player2.blockCooldown,
-                        p1ShieldDisabledFrames: player1.shieldDisabledFrames,
-                        p2ShieldDisabledFrames: player2.shieldDisabledFrames,
-                        p1InfiniteShieldFrames: player1.infiniteShieldFrames,
-                        p2InfiniteShieldFrames: player2.infiniteShieldFrames,
-                        p1ThrowAmmo: player1.throwAmmo,
-                        p2ThrowAmmo: player2.throwAmmo,
-                        time: gameTime
-                    };
-                }
-
-                networkSocket.emit('playerState', payload);
+                sendMultiplayerStateSnapshot(myPlayer, { includeFullSync: isOnlineHost });
             }
         }
     }
@@ -5893,7 +6305,9 @@ function activateMapEvent(level) {
         mapEventState.kind = 'lskDarkness';
         mapEventState.durationMs = 5000;
         mapEventState.remainingMs = 5000;
-        mapEventState.darknessMaxAlpha = [0.34, 0.52, 0.68][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.darknessMaxAlpha = 1;
+        mapEventState.darknessHoldMs = [1200, 2200, 3200][Math.max(0, Math.min(2, level - 1))];
+        mapEventState.darknessFadeMs = 500;
         return;
     }
 
@@ -6030,19 +6444,33 @@ function drawMapEventUnderlay() {
 
     if (mapEventState.kind === 'peakWind') {
         const dir = mapEventState.windDirection;
-        const lines = 12 + mapEventState.level * 4;
-        const segLen = 40;
-        ctx.strokeStyle = 'rgba(195, 235, 255, 0.35)';
-        ctx.lineWidth = 2;
+        const lines = 18 + mapEventState.level * 6;
+        const segLen = 72 + mapEventState.level * 8;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < lines; i++) {
             const y = (i + 1) * (canvas.height / (lines + 1));
             const phase = (mapEventState.windVisualPhase * 9 + i * 70) % (canvas.width + 120);
             const x = dir > 0 ? phase - 60 : (canvas.width - phase + 60);
+            const alpha = 0.45 + (i % 3) * 0.12;
+            ctx.strokeStyle = `rgba(235, 250, 255, ${alpha})`;
+            ctx.lineWidth = 4 + (i % 4) * 0.8;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = 'rgba(255, 255, 255, 0.65)';
             ctx.beginPath();
             ctx.moveTo(x, y);
-            ctx.lineTo(x + dir * segLen, y + 6);
+            ctx.lineTo(x + dir * segLen * 0.6, y + 3);
+            ctx.lineTo(x + dir * segLen, y);
             ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x + dir * segLen, y);
+            ctx.lineTo(x + dir * (segLen - 12), y - 6);
+            ctx.lineTo(x + dir * (segLen - 12), y + 6);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.fill();
         }
+        ctx.restore();
         return;
     }
 
@@ -6090,9 +6518,20 @@ function drawMapEventOverlay() {
     }
 
     if (mapEventState.kind === 'lskDarkness') {
-        const progress = 1 - (mapEventState.remainingMs / Math.max(1, mapEventState.durationMs));
-        const alpha = mapEventState.darknessMaxAlpha * Math.sin(progress * Math.PI);
-        ctx.fillStyle = `rgba(0, 0, 0, ${clamp(alpha, 0, 0.95)})`;
+        const totalMs = Math.max(1, mapEventState.durationMs);
+        const elapsedMs = totalMs - mapEventState.remainingMs;
+        const fadeMs = Math.max(240, mapEventState.darknessFadeMs || 500);
+        const holdMs = Math.max(0, Math.min(mapEventState.darknessHoldMs || 0, totalMs - fadeMs * 2));
+        const holdStartMs = fadeMs;
+        const holdEndMs = holdStartMs + holdMs;
+        let alpha = 1;
+        if (elapsedMs < holdStartMs) {
+            alpha = elapsedMs / fadeMs;
+        } else if (elapsedMs > holdEndMs) {
+            alpha = (totalMs - elapsedMs) / fadeMs;
+        }
+        alpha = clamp(alpha * mapEventState.darknessMaxAlpha, 0, 1);
+        ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 }
@@ -6109,7 +6548,7 @@ function getHazardTarget(ownerIsPlayer1) {
     return ownerIsPlayer1 ? player2 : player1;
 }
 
-function triggerUltimateHazardHit(hazard, target, attackType = 'ultimate') {
+function triggerUltimateHazardHit(hazard, target, attackType = 'ultimate', options = {}) {
     const attacker = hazard.ownerIsPlayer1 ? player1 : player2;
     if (!attacker || !target) return;
 
@@ -6129,7 +6568,7 @@ function triggerUltimateHazardHit(hazard, target, attackType = 'ultimate') {
         breakGuardOnBlock: !!hazard.breakGuardOnBlock
     });
 
-    triggerCombatFeedback(outcome, attacker, target, attackType);
+    triggerCombatFeedback(outcome, attacker, target, attackType, options);
     if (attacker === player1 && target === player2) {
         recordTrainingHit(outcome);
     }
@@ -6183,14 +6622,17 @@ function updateUltimateHazards() {
                 hazard.y = attacker.y - attacker.bodyHeight * 0.6;
             }
 
+            const suppressUltimateFeedback = hazard.effectVariant === 'wind-domain';
+
             if (hazard.pullStrength > 0) {
                 const pullRadius = hazard.pullRadius ?? hazard.radius;
                 const targetCenterY = target.y - (target.headRadius * 2 + target.bodyHeight + target.legLength) / 2;
                 const dx = hazard.x - target.x;
                 const dy = hazard.y - targetCenterY;
                 const distance = Math.sqrt(dx * dx + dy * dy) || 1;
-                if (distance > hazard.radius && distance < pullRadius) {
-                    const pullAmount = Math.max(0.1, hazard.pullStrength);
+                if (distance < pullRadius) {
+                    const pullFalloff = clamp((pullRadius - distance) / pullRadius, 0.15, 1);
+                    const pullAmount = Math.max(0.12, hazard.pullStrength * (0.55 + pullFalloff * 1.35));
                     target.velocityX += (dx / distance) * pullAmount;
                     target.velocityY += (dy / distance) * (pullAmount * 0.2);
                 }
@@ -6213,7 +6655,11 @@ function updateUltimateHazards() {
                         breakGuardOnBlock: !!hazard.breakGuardOnBlock
                     });
 
-                    triggerCombatFeedback(outcome, attacker, target, 'ultimate');
+                    triggerCombatFeedback(outcome, attacker, target, 'ultimate', suppressUltimateFeedback ? {
+                        suppressHitVfx: true,
+                        suppressAudio: true,
+                        suppressFrameFx: true
+                    } : {});
                     if (attacker === player1 && target === player2) {
                         recordTrainingHit(outcome);
                     }
@@ -6356,6 +6802,32 @@ function drawUltimateHazards() {
         }
 
         if (hazard.kind === 'aura' || hazard.kind === 'windDomain' || hazard.kind === 'poisonSwamp') {
+            if (hazard.effectVariant === 'wind-domain') {
+                const coreRadius = Math.max(34, hazard.radius * 0.58);
+                const glowRadius = Math.max(coreRadius + 26, hazard.radius * 1.08);
+                const glow = ctx.createRadialGradient(hazard.x, hazard.y, coreRadius * 0.15, hazard.x, hazard.y, glowRadius);
+                glow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+                glow.addColorStop(0.55, 'rgba(255, 255, 255, 0.52)');
+                glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(hazard.x, hazard.y, glowRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx.beginPath();
+                ctx.arc(hazard.x, hazard.y, coreRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(hazard.x, hazard.y, coreRadius * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+                continue;
+            }
+
             const key = hazard.kind === 'poisonSwamp' ? 'poison_swamp' : (hazard.kind === 'windDomain' ? 'wind_domain' : null);
             const auraSize = Math.max(60, (hazard.radius ?? 120) * 2.05);
             if (key && drawEffectSprite(key, hazard.x, hazard.y, auraSize, { alpha: clamp(0.35 + 0.45 * lifeRatio, 0, 1), composite: 'lighter' })) {
@@ -6643,7 +7115,25 @@ function showMenuScreen(screenId) {
 function openMainMenu() {
     settingsOpenFromPause = false;
     clearCpuInputs();
+    stopOnlineRoomAutoRefresh();
     showMenuScreen('main-menu-screen');
+    setMainMenuTab('local');
+    updateHomeAuthUI();
+}
+
+function startOnlineRoomAutoRefresh() {
+    stopOnlineRoomAutoRefresh();
+    onlineRoomRefreshTimer = setInterval(() => {
+        if (activeMenuScreen !== 'multiplayer-screen') return;
+        if (!networkSocket || !networkSocket.connected) return;
+        networkSocket.emit('roomListRequest', { username: getSignedInUsername() || onlineMyName || null });
+    }, 1500);
+}
+
+function stopOnlineRoomAutoRefresh() {
+    if (!onlineRoomRefreshTimer) return;
+    clearInterval(onlineRoomRefreshTimer);
+    onlineRoomRefreshTimer = null;
 }
 
 function openOnePlayerSetup() {
@@ -6871,6 +7361,19 @@ function openMultiplayerSetup() {
         if (data && data.p1Character && data.p2Character) {
             gameSettings.player1Character = data.p1Character;
             gameSettings.player2Character = data.p2Character;
+            if (data.background) {
+                gameSettings.background = data.background;
+            }
+            // Set player names from server data (multiplayer)
+            if (data.p1Name) {
+                if (onlinePlayerNumber === 1) {
+                    onlineMyName = data.p1Name;
+                    onlineOpponentName = data.p2Name;
+                } else {
+                    onlineMyName = data.p2Name;
+                    onlineOpponentName = data.p1Name;
+                }
+            }
         } else {
             // Backward compatibility with older server payloads
             if (onlinePlayerNumber === 1) {
@@ -6900,143 +7403,8 @@ function openMultiplayerSetup() {
         }
     });
 
-    networkSocket.on('opponentState', (data) => {
-        if (roundOver) return;
-
-        // Drop stale packets from previous rounds so old HP doesn't overwrite a fresh reset.
-        if (gameMode === 'multiplayer' && typeof data?.roundSeq === 'number' && data.roundSeq !== onlineRoundSeq) {
-            return;
-        }
-        const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
-        if (targetOpponent) {
-            // Apply soft lerp for visual smoothness on position
-            targetOpponent.x = lerp(targetOpponent.x, data.x, 0.75);
-            targetOpponent.y = lerp(targetOpponent.y, data.y, 0.75);
-            targetOpponent.velocityX = data.vx;
-            targetOpponent.velocityY = data.vy;
-            targetOpponent.facingRight = data.facingRight;
-            
-            // Hard sync critical state
-            if (targetOpponent.health > data.hp) {
-                targetOpponent.health = data.hp;
-                const hpBar = onlinePlayerNumber === 2 ? 'player1-health' : 'player2-health';
-                document.getElementById(hpBar).style.width = Math.max(0, (targetOpponent.health / targetOpponent.maxHealth) * 100) + '%';
-            }
-
-            if (typeof data.ult === 'number') {
-                targetOpponent.ultimate = clamp(data.ult, 0, targetOpponent.maxUltimate);
-                targetOpponent.gainUltimate(0);
-            }
-
-            if (typeof data.blockStamina === 'number') {
-                const incoming = clamp(data.blockStamina, 0, targetOpponent.maxBlockStamina);
-                // Avoid overriding every packet (causes "stepping" on remote HUD).
-                if (Math.abs(targetOpponent.blockStamina - incoming) > 6) {
-                    targetOpponent.blockStamina = incoming;
-                    if (typeof data.blockCooldown === 'number') {
-                        targetOpponent.blockCooldown = Math.max(0, data.blockCooldown);
-                    }
-                    targetOpponent.updateBlockStaminaDisplay();
-                }
-            }
-
-            if (typeof data.shieldDisabledFrames === 'number') {
-                targetOpponent.shieldDisabledFrames = Math.max(0, Math.floor(data.shieldDisabledFrames));
-            }
-            if (typeof data.infiniteShieldFrames === 'number') {
-                targetOpponent.infiniteShieldFrames = Math.max(0, Math.floor(data.infiniteShieldFrames));
-            }
-
-            if (typeof data.throwAmmo === 'number') {
-                const incomingAmmo = clamp(data.throwAmmo, 0, 99);
-                // Avoid fighting local simulation for discrete actions (throw) which can lead to double-decrement.
-                if (Math.abs(targetOpponent.throwAmmo - incomingAmmo) > 1) {
-                    targetOpponent.throwAmmo = incomingAmmo;
-                    const ammoId = targetOpponent.controls.isPlayer1 ? 'p1-throw-ammo' : 'p2-throw-ammo';
-                    const ammoNode = document.getElementById(ammoId);
-                    if (ammoNode) ammoNode.textContent = String(targetOpponent.throwAmmo);
-                }
-            }
-        }
-
-        // Host sync: apply authoritative HP + timer.
-        if (data?.sync && player1 && player2) {
-            const { p1Hp, p2Hp, p1Ult, p2Ult, p1BlockStamina, p2BlockStamina, p1BlockCooldown, p2BlockCooldown, p1ShieldDisabledFrames, p2ShieldDisabledFrames, p1InfiniteShieldFrames, p2InfiniteShieldFrames, p1ThrowAmmo, p2ThrowAmmo, time, roundOver: syncedRoundOver } = data.sync;
-            if (typeof p1Hp === 'number') {
-                player1.health = clamp(p1Hp, 0, player1.maxHealth);
-                const bar = document.getElementById('player1-health');
-                if (bar) bar.style.width = Math.max(0, (player1.health / player1.maxHealth) * 100) + '%';
-            }
-            if (typeof p2Hp === 'number') {
-                player2.health = clamp(p2Hp, 0, player2.maxHealth);
-                const bar = document.getElementById('player2-health');
-                if (bar) bar.style.width = Math.max(0, (player2.health / player2.maxHealth) * 100) + '%';
-            }
-
-            if (typeof p1Ult === 'number') {
-                player1.ultimate = clamp(p1Ult, 0, player1.maxUltimate);
-                player1.gainUltimate(0);
-            }
-            if (typeof p2Ult === 'number') {
-                player2.ultimate = clamp(p2Ult, 0, player2.maxUltimate);
-                player2.gainUltimate(0);
-            }
-
-            if (typeof p1BlockStamina === 'number') {
-                const incoming = clamp(p1BlockStamina, 0, player1.maxBlockStamina);
-                if (Math.abs(player1.blockStamina - incoming) > 6) {
-                    player1.blockStamina = incoming;
-                    if (typeof p1BlockCooldown === 'number') {
-                        player1.blockCooldown = Math.max(0, p1BlockCooldown);
-                    }
-                    player1.updateBlockStaminaDisplay();
-                }
-            }
-            if (typeof p2BlockStamina === 'number') {
-                const incoming = clamp(p2BlockStamina, 0, player2.maxBlockStamina);
-                if (Math.abs(player2.blockStamina - incoming) > 6) {
-                    player2.blockStamina = incoming;
-                    if (typeof p2BlockCooldown === 'number') {
-                        player2.blockCooldown = Math.max(0, p2BlockCooldown);
-                    }
-                    player2.updateBlockStaminaDisplay();
-                }
-            }
-
-            if (typeof p1ShieldDisabledFrames === 'number') {
-                player1.shieldDisabledFrames = Math.max(0, Math.floor(p1ShieldDisabledFrames));
-            }
-            if (typeof p2ShieldDisabledFrames === 'number') {
-                player2.shieldDisabledFrames = Math.max(0, Math.floor(p2ShieldDisabledFrames));
-            }
-            if (typeof p1InfiniteShieldFrames === 'number') {
-                player1.infiniteShieldFrames = Math.max(0, Math.floor(p1InfiniteShieldFrames));
-            }
-            if (typeof p2InfiniteShieldFrames === 'number') {
-                player2.infiniteShieldFrames = Math.max(0, Math.floor(p2InfiniteShieldFrames));
-            }
-
-            if (typeof p1ThrowAmmo === 'number') {
-                player1.throwAmmo = clamp(p1ThrowAmmo, 0, 99);
-                const node = document.getElementById('p1-throw-ammo');
-                if (node) node.textContent = String(player1.throwAmmo);
-            }
-            if (typeof p2ThrowAmmo === 'number') {
-                player2.throwAmmo = clamp(p2ThrowAmmo, 0, 99);
-                const node = document.getElementById('p2-throw-ammo');
-                if (node) node.textContent = String(player2.throwAmmo);
-            }
-            if (typeof time === 'number') {
-                gameTime = time;
-                const t = document.getElementById('timer');
-                if (t) t.textContent = gameTime;
-            }
-
-            if (syncedRoundOver && !roundOver) {
-                endRound();
-            }
-        }
-    });
+    // REMOVED: Old duplicate opponentState handler that was causing conflict with applyIncomingMultiplayerStateSnapshot.
+    // All state sync is now unified through the new handler below.
 
     networkSocket.on('opponentDisconnected', () => {
         if (gameRunning) {
@@ -7075,6 +7443,504 @@ function cancelMultiplayerMatchmaking() {
     }
     openMainMenu();
 }
+
+function updateRoomBrowserMessage(message) {
+    onlineRoomBrowserMessage = message || '';
+    const node = document.getElementById('room-browser-status');
+    if (!node) return;
+    if (onlineRoomBrowserMessage) {
+        node.textContent = onlineRoomBrowserMessage;
+        return;
+    }
+    const username = getSignedInUsername();
+    node.textContent = username
+        ? 'Browse rooms, quick join, or create a private room.'
+        : 'Sign in to enter online rooms.';
+}
+
+function getSelectedOnlineRoom() {
+    if (onlineCurrentRoom && onlineCurrentRoom.id) {
+        return onlineCurrentRoom;
+    }
+    if (onlineSelectedRoomId) {
+        return onlineRoomList.find(room => room.id === onlineSelectedRoomId) || null;
+    }
+    return onlineRoomList[0] || null;
+}
+
+function renderOnlineRoomBrowser() {
+    const roomListNode = document.getElementById('room-list');
+    const roomDetailNode = document.getElementById('room-detail');
+    if (!roomListNode || !roomDetailNode) return;
+
+    const roomsToRender = [...onlineRoomList];
+    if (onlineCurrentRoom?.id) {
+        const currentIndex = roomsToRender.findIndex(room => room.id === onlineCurrentRoom.id);
+        if (currentIndex >= 0) {
+            const [currentRoom] = roomsToRender.splice(currentIndex, 1);
+            roomsToRender.unshift(currentRoom);
+        } else {
+            roomsToRender.unshift(onlineCurrentRoom);
+        }
+    }
+
+    if (!roomsToRender.length) {
+        roomListNode.innerHTML = '<div class="room-list-empty">No rooms yet. Create one or quick join.</div>';
+    } else {
+        roomListNode.innerHTML = roomsToRender.map(room => {
+            const selected = room.id === onlineSelectedRoomId;
+            const canJoin = room.status === 'waiting';
+            const statusLabel = room.status === 'playing' ? 'playing' : (room.status === 'full' ? 'full' : 'waiting');
+            const actionText = canJoin ? 'join room' : room.status;
+            const lock = room.passwordProtected ? '<span class="room-lock">lock</span>' : '';
+            return `
+                <div class="room-item room-item-row ${selected ? 'selected' : ''}" onclick="selectOnlineRoom('${room.id}')">
+                    <span class="room-row-cell room-row-id">${room.id}</span>
+                    <span class="room-row-cell">${room.playerCount}/2 players</span>
+                    <span class="room-row-cell room-status room-status-${room.status}">${statusLabel}</span>
+                    <span class="room-row-cell">${lock}</span>
+                    ${canJoin
+                        ? `<button type="button" class="room-row-join" onclick="event.stopPropagation(); joinOnlineRoom('${room.id}')">${actionText}</button>`
+                        : `<span class="room-row-action-disabled">${actionText}</span>`}
+                </div>
+            `;
+        }).join('');
+    }
+
+    const room = getSelectedOnlineRoom();
+    if (!room) {
+        roomDetailNode.innerHTML = '<div class="room-detail-empty">Select a room to view its status.</div>';
+        return;
+    }
+
+    const myName = getSignedInUsername() || onlineMyName || 'You';
+    const myPlayer = room.players.find(player => player.username === myName) || room.players.find(player => player.id === (networkSocket?.id || '')) || null;
+    const readyLabel = myPlayer?.ready ? 'UNREADY' : 'READY UP';
+    const readyDisabled = room.status === 'playing' || !myPlayer;
+    const readyButton = myPlayer ? `<button class="menu-secondary-btn" onclick="toggleOnlineRoomReady()" ${readyDisabled ? 'disabled' : ''}>${readyLabel}</button>` : '';
+    const joinButton = room.status === 'waiting' && !myPlayer ? `<button class="menu-secondary-btn" onclick="joinOnlineRoom('${room.id}')">JOIN ROOM</button>` : '';
+    const statusText = room.status === 'playing'
+        ? 'PLAYING'
+        : room.players.length >= 2
+            ? 'FULL'
+            : 'WAITING';
+
+    roomDetailNode.innerHTML = `
+        <div class="room-detail-title">${room.id.replace('room_', 'Room ')}</div>
+        <div class="room-detail-status room-status room-status-${room.status}">${statusText}</div>
+        <div class="room-detail-meta">${room.playerCount}/2 players ${room.passwordProtected ? '· password protected' : ''}</div>
+        <div class="room-detail-players">
+            ${room.players.length ? room.players.map((player, index) => `
+                <div class="room-detail-player">
+                    <strong>P${index + 1}:</strong> ${escapeHtml(player.username || 'Guest')}
+                    <span>${player.ready ? 'READY' : 'NOT READY'}</span>
+                </div>
+            `).join('') : '<div class="room-detail-empty">No players in this room.</div>'}
+        </div>
+        <div class="room-detail-actions">
+            ${joinButton}
+            ${readyButton}
+            <button class="menu-secondary-btn" onclick="leaveOnlineRoom()">LEAVE ROOM</button>
+        </div>
+    `;
+}
+
+function selectOnlineRoom(roomId) {
+    onlineSelectedRoomId = roomId;
+    renderOnlineRoomBrowser();
+}
+
+function ensureOnlineRoomSocket() {
+    if (networkSocket) {
+        if (!onlineSocketHandlersBound) {
+            bindOnlineRoomSocketHandlers(networkSocket);
+        }
+        return networkSocket;
+    }
+    if (!window.io) {
+        updateRoomBrowserMessage('Socket.io not found! Server restart required.');
+        return null;
+    }
+
+    networkSocket = io({ transports: ['websocket'], upgrade: false });
+    bindOnlineRoomSocketHandlers(networkSocket);
+    return networkSocket;
+}
+
+function bindOnlineRoomSocketHandlers(socket) {
+    if (onlineSocketHandlersBound) return;
+    onlineSocketHandlersBound = true;
+
+    socket.on('connect', () => {
+        const username = getSignedInUsername();
+        socket.emit('roomListRequest', { username });
+        socket.emit('leaderboardRequest');
+        updateRoomBrowserMessage('Connected. Loading rooms...');
+    });
+
+    socket.on('leaderboardUpdate', (data) => {
+        applyLeaderboardSnapshot(data?.board || {});
+        if (document.getElementById('game-over-overlay')?.style.display === 'flex') {
+            renderMatchStats();
+        }
+    });
+
+    socket.on('roomListUpdate', (data) => {
+        onlineRoomList = Array.isArray(data?.rooms) ? data.rooms : [];
+        onlineCurrentRoom = data?.currentRoom || null;
+        onlineSelectedRoomId = data?.currentRoomId || onlineSelectedRoomId || onlineCurrentRoom?.id || onlineRoomList[0]?.id || null;
+        renderOnlineRoomBrowser();
+        updateHomeAuthUI();
+        if (!onlineRoomBrowserMessage) {
+            updateRoomBrowserMessage('Room list updated.');
+        }
+    });
+
+    socket.on('roomJoinError', (data) => {
+        updateRoomBrowserMessage(data?.message || 'Unable to join room.');
+    });
+
+    socket.on('roomJoined', (data) => {
+        onlineCurrentRoom = data?.room || onlineCurrentRoom;
+        onlineSelectedRoomId = data?.roomId || onlineSelectedRoomId;
+        isOnlineHost = data?.role === 'p1';
+        onlinePlayerNumber = data?.role === 'p1' ? 1 : 2;
+        onlineMyName = data?.myName || getSignedInUsername() || onlineMyName;
+        updateRoomBrowserMessage(`Joined ${data?.roomId || 'room'}. Ready up when you're set.`);
+        if (onlineCurrentRoom?.id) {
+            const idx = onlineRoomList.findIndex(room => room.id === onlineCurrentRoom.id);
+            if (idx >= 0) {
+                onlineRoomList[idx] = onlineCurrentRoom;
+            } else {
+                onlineRoomList.unshift(onlineCurrentRoom);
+            }
+        }
+        renderOnlineRoomBrowser();
+        socket.emit('roomListRequest', { username: getSignedInUsername() || onlineMyName || null });
+    });
+
+    socket.on('roomBattleReady', (data) => {
+        onlineCurrentRoom = data?.room || onlineCurrentRoom;
+        onlineSelectedRoomId = data?.room?.id || onlineSelectedRoomId;
+        updateRoomBrowserMessage('Both players are ready. Select characters now.');
+        showMenuScreen('multiplayer-character-screen');
+        applySavedMenuSelections();
+        const myCharacter = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+        setCharacterPreview('p1-preview-mp', myCharacter);
+        renderCharacterIntrosForCurrentSettings();
+        const title = document.getElementById('multiplayer-char-title');
+        if (title) title.textContent = 'SELECT CHARACTER';
+        const btn = document.getElementById('multiplayer-ready-btn');
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'READY';
+            btn.style.opacity = '1.0';
+        }
+    });
+
+    socket.on('gameOverAction', (data) => {
+        if (data?.type === 'room') {
+            returnToRoomBrowserFromGameOver(false);
+        } else if (data?.type === 'home') {
+            backToMenu();
+        }
+    });
+
+    socket.on('pauseToggle', (data) => {
+        if (gameMode !== 'multiplayer') return;
+        applyMultiplayerPauseState(!!data?.paused, { broadcast: false });
+    });
+
+    socket.on('opponentReadyStatus', () => {
+        renderOnlineRoomBrowser();
+    });
+
+    socket.on('gameStartWithCharacters', (data) => {
+        if (data && data.p1Character && data.p2Character) {
+            gameSettings.player1Character = data.p1Character;
+            gameSettings.player2Character = data.p2Character;
+            if (data.background) {
+                gameSettings.background = data.background;
+            }
+        } else {
+            if (onlinePlayerNumber === 1) {
+                gameSettings.player1Character = data.myCharacter;
+                gameSettings.player2Character = data.opponentCharacter;
+            } else {
+                gameSettings.player1Character = data.opponentCharacter;
+                gameSettings.player2Character = data.myCharacter;
+            }
+        }
+        startGame();
+    });
+
+    socket.on('opponentInput', (data) => {
+        const { action, state } = data;
+        const opponentEngineKeyRole = onlinePlayerNumber === 2 ? 'player1' : 'player2';
+        const targetOpponent = onlinePlayerNumber === 2 ? player1 : player2;
+        const engineKey = getMultiplayerEngineKey(opponentEngineKeyRole, action);
+
+        if (engineKey) {
+            keys[engineKey] = state;
+            keys[engineKey.toLowerCase()] = state;
+
+            if (state && gameRunning && !roundOver && !gamePaused && targetOpponent) {
+                handleDashInput(targetOpponent, engineKey, performance.now());
+            }
+        }
+    });
+
+    socket.on('opponentState', (data) => {
+        applyIncomingMultiplayerStateSnapshot(data);
+    });
+
+    socket.on('opponentDisconnected', () => {
+        if (gameRunning) {
+            alert('Opponent disconnected');
+            backToMenu();
+        } else {
+            updateRoomBrowserMessage('A player left the room.');
+            renderOnlineRoomBrowser();
+        }
+    });
+}
+
+function openOnlineRoomBrowser() {
+    const username = getSignedInUsername();
+    if (!username) {
+        alert('Please sign in first to use online rooms.');
+        setMainMenuTab('online');
+        updateHomeAuthUI();
+        return;
+    }
+
+    gameMode = 'multiplayer';
+    gameSettings.mode = 'multiplayer';
+    saveSettings();
+    isOnlineHost = false;
+    onlinePlayerNumber = 1;
+    onlineMyName = username;
+    onlineOpponentName = null;
+    onlineRematchLocal = false;
+    onlineRematchRemote = false;
+    onlinePaused = false;
+    onlineRoundSeq = 0;
+    onlineCurrentRoom = null;
+    onlineSelectedRoomId = null;
+    onlineRoomList = [];
+
+    setMainMenuTab('online');
+    showMenuScreen('multiplayer-screen');
+    updateRoomBrowserMessage('Loading room list...');
+    renderOnlineRoomBrowser();
+    startOnlineRoomAutoRefresh();
+
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+
+    const refresh = () => socket.emit('roomListRequest', { username });
+    if (socket.connected) {
+        refresh();
+    } else {
+        socket.once('connect', refresh);
+    }
+}
+
+function refreshOnlineRoomList() {
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+    socket.emit('roomListRequest', { username: getSignedInUsername() || onlineMyName || null });
+    updateRoomBrowserMessage('Refreshing rooms...');
+}
+
+function quickJoinOnlineRoom() {
+    const username = getSignedInUsername();
+    if (!username) {
+        alert('Please sign in first to use online rooms.');
+        return;
+    }
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+    onlineCurrentRoom = {
+        id: 'searching...',
+        status: 'waiting',
+        phase: 'lobby',
+        passwordProtected: false,
+        playerCount: 1,
+        maxPlayers: 2,
+        createdAt: Date.now(),
+        players: [{ id: socket.id || 'me', username, ready: false, characterReady: false, character: gameSettings.player1Character }]
+    };
+    onlineSelectedRoomId = onlineCurrentRoom.id;
+    renderOnlineRoomBrowser();
+    socket.emit('quickJoinRoom', { username });
+    updateRoomBrowserMessage('Searching for a quick join room...');
+}
+
+function createOnlineRoom() {
+    const username = getSignedInUsername();
+    if (!username) {
+        alert('Please sign in first to create a room.');
+        return;
+    }
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+    const password = String(document.getElementById('create-room-password')?.value || '').trim();
+    onlineCurrentRoom = {
+        id: 'creating...',
+        status: 'waiting',
+        phase: 'lobby',
+        passwordProtected: !!password,
+        playerCount: 1,
+        maxPlayers: 2,
+        createdAt: Date.now(),
+        players: [{ id: socket.id || 'me', username, ready: false, characterReady: false, character: gameSettings.player1Character }]
+    };
+    onlineSelectedRoomId = onlineCurrentRoom.id;
+    renderOnlineRoomBrowser();
+    socket.emit('createRoom', { username, password });
+    updateRoomBrowserMessage(password ? 'Creating a password-protected room...' : 'Creating a room...');
+}
+
+function joinOnlineRoom(roomId) {
+    const room = onlineRoomList.find(entry => entry.id === roomId);
+    if (!room) return;
+
+    onlineSelectedRoomId = roomId;
+    const currentUser = getSignedInUsername() || onlineMyName || 'You';
+    const currentRoom = onlineCurrentRoom && onlineCurrentRoom.id === roomId ? onlineCurrentRoom : null;
+    if (currentRoom && currentRoom.players.some(player => player.username === currentUser || player.id === networkSocket?.id)) {
+        renderOnlineRoomBrowser();
+        return;
+    }
+    if (room.status !== 'waiting' && !room.players.some(player => player.username === getSignedInUsername())) {
+        renderOnlineRoomBrowser();
+        return;
+    }
+
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+    onlineCurrentRoom = room;
+    renderOnlineRoomBrowser();
+    
+    if (room.passwordProtected) {
+        onlineRoomPasswordContext = { roomId, socket };
+        const dialog = document.getElementById('room-password-dialog');
+        const input = document.getElementById('room-password-input');
+        if (dialog && input) {
+            input.value = '';
+            dialog.style.display = 'flex';
+            input.focus();
+        }
+    } else {
+        socket.emit('joinRoom', {
+            username: getSignedInUsername() || onlineMyName || null,
+            roomId,
+            password: ''
+        });
+        updateRoomBrowserMessage(`Joining ${roomId}...`);
+    }
+}
+
+function confirmRoomPassword() {
+    if (!onlineRoomPasswordContext) return;
+    const { roomId, socket } = onlineRoomPasswordContext;
+    const passwordInput = document.getElementById('room-password-input');
+    const password = (passwordInput?.value || '').trim();
+    
+    if (!password) {
+        updateRoomBrowserMessage('Password cannot be empty.');
+        return;
+    }
+    
+    socket.emit('joinRoom', {
+        username: getSignedInUsername() || onlineMyName || null,
+        roomId,
+        password
+    });
+    updateRoomBrowserMessage(`Joining ${roomId}...`);
+    cancelRoomPassword();
+}
+
+function cancelRoomPassword() {
+    onlineRoomPasswordContext = null;
+    const dialog = document.getElementById('room-password-dialog');
+    if (dialog) {
+        dialog.style.display = 'none';
+    }
+    updateRoomBrowserMessage('Room join cancelled.');
+}
+
+function leaveOnlineRoom() {
+    const socket = ensureOnlineRoomSocket();
+    if (!socket) return;
+
+    if (!onlineCurrentRoom) {
+        backToMenu();
+        return;
+    }
+
+    socket.emit('leaveRoom');
+    onlineCurrentRoom = null;
+    onlineSelectedRoomId = null;
+    updateRoomBrowserMessage('Left the room.');
+    renderOnlineRoomBrowser();
+}
+
+function toggleOnlineRoomReady() {
+    const socket = ensureOnlineRoomSocket();
+    const room = getSelectedOnlineRoom();
+    if (!socket || !room) return;
+
+    const myName = getSignedInUsername() || onlineMyName || 'You';
+    const myPlayer = room.players.find(player => player.username === myName) || room.players.find(player => player.id === socket.id) || null;
+    if (!myPlayer) return;
+
+    const nextReady = !myPlayer.ready;
+    socket.emit('setRoomReady', { ready: nextReady });
+    updateRoomBrowserMessage(nextReady ? 'Waiting for the other player...' : 'Ready cancelled.');
+}
+
+function returnToRoomBrowserFromGameOver(broadcast = true) {
+    if (broadcast && networkSocket) {
+        networkSocket.emit('gameOverAction', { type: 'room' });
+    }
+
+    if (roundRevealTimeoutId) {
+        clearTimeout(roundRevealTimeoutId);
+        roundRevealTimeoutId = null;
+    }
+
+    closePauseMenu();
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'flex';
+    showMenuScreen('multiplayer-screen');
+    setMainMenuTab('online');
+    gameRunning = false;
+    roundOver = false;
+    gamePaused = false;
+    onlinePaused = false;
+    onlineRoundSeq = 0;
+    updateRoomBrowserMessage('Returned to the room.');
+    renderOnlineRoomBrowser();
+    startOnlineRoomAutoRefresh();
+}
+
+function confirmMultiplayerCharacter() {
+    if (!networkSocket) return;
+    const btn = document.getElementById('multiplayer-ready-btn');
+    const title = document.getElementById('multiplayer-char-title');
+    if (title) title.textContent = 'WAITING FOR OPPONENT...';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'WAITING...';
+        btn.style.opacity = '0.5';
+    }
+    const myCharacter = onlinePlayerNumber === 2 ? gameSettings.player2Character : gameSettings.player1Character;
+    networkSocket.emit('characterSelectReady', { character: myCharacter });
+}
+
+
 
 function updateMusicVolume(value) {
     gameSettings.musicVolume = Number(value);

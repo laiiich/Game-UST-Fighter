@@ -6,6 +6,7 @@ class AudioManager {
         this.sfxVolume = (settings?.sfxVolume ?? 0) / 100;
         this.bgmStarted = false;
         this.unlockBound = false;
+        this.ultimateVolumeMultiplier = 1.35;
 
         this.paths = {
             bgm: 'sound_assets/bgm/ust_anthem_game.m4a',
@@ -172,7 +173,7 @@ class AudioManager {
 
         if (mappedPath) {
             const sfxAudio = new Audio(mappedPath);
-            sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume));
+            sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume * this.ultimateVolumeMultiplier));
             sfxAudio.playbackRate = 1;
             sfxAudio.preload = 'auto';
             sfxAudio.currentTime = 0;
@@ -185,7 +186,7 @@ class AudioManager {
         const fallbackPath = this.ultimatePaths.desmond;
         if (!fallbackPath) return;
         const sfxAudio = new Audio(fallbackPath);
-        sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume));
+        sfxAudio.volume = Math.max(0, Math.min(1, this.sfxVolume * this.ultimateVolumeMultiplier));
         sfxAudio.playbackRate = 1;
         sfxAudio.preload = 'auto';
         sfxAudio.currentTime = 0;

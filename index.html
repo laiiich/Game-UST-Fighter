@@ -18,22 +18,27 @@
                 <div class="home-layout">
                     <div class="home-col">
                         <div class="home-card">
-                            <h2>Modes</h2>
-                            <div class="home-mode-grid">
-                                <button class="start-btn home-start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
-                                <button class="start-btn home-start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
-                                <button class="start-btn home-start-btn" onclick="openTrainingSetup()">TRAINING</button>
-                                <button class="start-btn home-start-btn" onclick="openMultiplayerMode()">MULTIPLAYER</button>
+                            <h2>Play</h2>
+                            <div id="main-mode-tabs" class="home-tabs" role="tablist" aria-label="Main menu tabs">
+                                <button id="main-tab-local" type="button" class="home-tab active" role="tab" aria-selected="true" onclick="setMainMenuTab('local')">LOCAL</button>
+                                <button id="main-tab-online" type="button" class="home-tab" role="tab" aria-selected="false" onclick="setMainMenuTab('online')">ONLINE</button>
                             </div>
-                            <p class="home-muted">Online multiplayer requires pairing first.</p>
-                        </div>
 
-                        <div class="home-card">
-                            <h2>Player Pair Up (Online)</h2>
-                            <div id="pair-status" class="home-muted">Status: idle</div>
-                            <div class="home-row">
-                                <button class="menu-secondary-btn" onclick="startPairUpFromHome()">JOIN MATCHMAKING</button>
-                                <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">CANCEL</button>
+                            <div id="main-pane-local" class="home-tab-pane active" role="tabpanel">
+                                <div class="home-mode-grid">
+                                    <button class="start-btn home-start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
+                                    <button class="start-btn home-start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
+                                    <button class="start-btn home-start-btn" onclick="openTrainingSetup()">TRAINING</button>
+                                </div>
+                                <p class="home-muted">Local modes run on the same device.</p>
+                            </div>
+
+                            <div id="main-pane-online" class="home-tab-pane" role="tabpanel">
+                                <div class="home-row">
+                                    <button class="start-btn home-start-btn online-room-btn" onclick="openOnlineRoomBrowser()">OPEN GAME ROOMS</button>
+                                </div>
+                                <p id="online-tab-status" class="home-muted">Sign in to enter online rooms.</p>
+                                <p class="home-muted">Create rooms, quick join, or pick a room from the list.</p>
                             </div>
                         </div>
 
@@ -471,10 +476,43 @@
             </div>
 
             <div id="multiplayer-screen" class="menu-screen">
-                <h1 class="game-title small-title">ONLINE MULTIPLAYER</h1>
-                <p id="multiplayer-matchmaking-text" class="game-subtitle">Connecting to server...</p>
-                <div class="menu-row-buttons">
-                    <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">CANCEL</button>
+                <h1 class="game-title small-title">ONLINE GAME ROOMS</h1>
+                <p id="room-browser-status" class="game-subtitle">Loading room list...</p>
+                <div class="room-browser-toolbar">
+                    <button class="menu-secondary-btn" onclick="refreshOnlineRoomList()">REFRESH</button>
+                    <button class="menu-secondary-btn" onclick="quickJoinOnlineRoom()">QUICK JOIN</button>
+                    <button class="menu-secondary-btn" onclick="backToMenu()">BACK TO MENU</button>
+                </div>
+                <div class="room-browser-layout">
+                    <div class="room-browser-list-panel">
+                        <div class="room-browser-panel-title">AVAILABLE ROOMS</div>
+                        <div id="room-list" class="room-list"></div>
+                    </div>
+                    <div class="room-browser-detail-panel">
+                        <div class="room-browser-panel-title">ROOM DETAILS</div>
+                        <div id="room-detail" class="room-detail-empty">Select a room to view its status.</div>
+                        <div class="room-browser-create-card">
+                            <h3>Create Room</h3>
+                            <label>Password (optional)
+                                <input id="create-room-password" type="password" placeholder="Leave blank for public room">
+                            </label>
+                            <div class="menu-row-buttons room-browser-actions">
+                                <button class="menu-secondary-btn" onclick="createOnlineRoom()">CREATE ROOM</button>
+                                <button class="menu-secondary-btn" onclick="leaveOnlineRoom()">LEAVE ROOM</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Password Dialog for joining protected rooms -->
+                <div id="room-password-dialog" class="room-password-dialog" style="display: none;">
+                    <div class="room-password-dialog-box">
+                        <h3>Enter Room Password</h3>
+                        <input id="room-password-input" type="password" placeholder="Room password" autocomplete="off">
+                        <div class="menu-row-buttons">
+                            <button class="menu-secondary-btn" onclick="confirmRoomPassword()">JOIN</button>
+                            <button class="menu-secondary-btn" onclick="cancelRoomPassword()">CANCEL</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -680,7 +718,7 @@
                 <div id="match-stats" class="match-stats"></div>
                 <div id="game-over-buttons" class="game-over-buttons">
                     <button class="game-over-btn" onclick="handleGameOverRestart()">RESTART</button>
-                    <button class="game-over-btn" onclick="handleGameOverBackToHome()">BACK TO HOME</button>
+                    <button class="game-over-btn" onclick="handleGameOverBackToHome()">BACK TO MENU</button>
                 </div>
             </div>
         </div>

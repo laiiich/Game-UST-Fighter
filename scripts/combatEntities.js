@@ -101,12 +101,15 @@ class ParryEffect {
 }
 
 class UltimateEffect {
-    constructor(x, y, variant = 'default') {
+    constructor(x, y, variant = 'default', options = {}) {
         this.x = x;
         this.y = y;
         this.variant = variant;
+        this.followSource = options.followSource || null;
+        this.followOffsetX = options.followOffsetX ?? 0;
+        this.followOffsetY = options.followOffsetY ?? 0;
         this.frame = 0;
-        this.maxFrames = 40;
+        this.maxFrames = options.maxFrames ?? 40;
         this.radius = 10;
         this.particles = [];
 
@@ -120,6 +123,10 @@ class UltimateEffect {
     }
 
     update() {
+        if (this.followSource) {
+            this.x = this.followSource.x + this.followOffsetX;
+            this.y = this.followSource.y + this.followOffsetY;
+        }
         this.frame++;
         this.radius += 3;
     }
