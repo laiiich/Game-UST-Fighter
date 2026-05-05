@@ -22,5 +22,21 @@
     "losses": 1,
     "lastPlayedAt": 1777452399201,
     "lastCharacterKey": "dekai"
+  },
+  "Gibson": {
+    "username": "Gibson",
+    "matches": 15,
+    "wins": 11,
+    "losses": 4,
+    "lastPlayedAt": 1777967071237,
+    "lastCharacterKey": "gibson"
+  },
+  "Desmond": {
+    "username": "Desmond",
+    "matches": 4,
+    "wins": 2,
+    "losses": 2,
+    "lastPlayedAt": 1777966888627,
+    "lastCharacterKey": "desmond"
   }
 }

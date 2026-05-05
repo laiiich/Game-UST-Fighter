@@ -169,16 +169,18 @@ function getMultiplayerStatsByRole(role) {
 function applyPlayerSnapshotToPlayer(targetPlayer, data) {
     if (!targetPlayer || !data) return;
 
+    const forceExactState = onlineMatchBootstrapFrames > 0;
+
     targetPlayer.x = lerp(targetPlayer.x, data.x, 0.9);
     targetPlayer.y = lerp(targetPlayer.y, data.y, 0.9);
     targetPlayer.velocityX = data.vx;
     targetPlayer.velocityY = data.vy;
     targetPlayer.facingRight = data.facingRight;
 
-    // Only apply HP from per-player snapshots (not full sync block)
-    // Full sync block handles authoritative HP updates
-    if (typeof data.hp === 'number' && targetPlayer.health > data.hp) {
-        targetPlayer.health = data.hp;
+    // During the bootstrap window, accept the authoritative value exactly so a new
+    // round cannot inherit stale combat state from the previous one.
+    if (typeof data.hp === 'number' && (forceExactState || targetPlayer.health > data.hp)) {
+        targetPlayer.health = clamp(data.hp, 0, targetPlayer.maxHealth);
     }
     const hpBarId = targetPlayer.controls?.isPlayer1 ? 'player1-health' : 'player2-health';
     const hpBar = document.getElementById(hpBarId);
@@ -193,7 +195,7 @@ function applyPlayerSnapshotToPlayer(targetPlayer, data) {
 
     if (typeof data.blockStamina === 'number') {
         const incoming = clamp(data.blockStamina, 0, targetPlayer.maxBlockStamina);
-        if (Math.abs(targetPlayer.blockStamina - incoming) > 6) {
+        if (forceExactState || Math.abs(targetPlayer.blockStamina - incoming) > 6) {
             targetPlayer.blockStamina = incoming;
             if (typeof data.blockCooldown === 'number') {
                 targetPlayer.blockCooldown = Math.max(0, data.blockCooldown);
@@ -211,7 +213,7 @@ function applyPlayerSnapshotToPlayer(targetPlayer, data) {
 
     if (typeof data.throwAmmo === 'number') {
         const incomingAmmo = clamp(data.throwAmmo, 0, 99);
-        if (Math.abs(targetPlayer.throwAmmo - incomingAmmo) > 1) {
+        if (forceExactState || Math.abs(targetPlayer.throwAmmo - incomingAmmo) > 1) {
             targetPlayer.throwAmmo = incomingAmmo;
             const ammoId = targetPlayer.controls?.isPlayer1 ? 'p1-throw-ammo' : 'p2-throw-ammo';
             const ammoNode = document.getElementById(ammoId);
@@ -4937,12 +4939,12 @@ function updateMultiplayerGameOverUI() {
 
     if (onlineRematchLocal && !onlineRematchRemote) {
         restartBtn.textContent = 'BACK TO ROOM';
-        restartBtn.disabled = true;
-        restartBtn.style.opacity = '0.7';
+        restartBtn.disabled = false;
+        restartBtn.style.opacity = '1.0';
         if (homeBtn) {
             homeBtn.textContent = 'BACK TO MENU';
-            homeBtn.disabled = true;
-            homeBtn.style.opacity = '0.7';
+            homeBtn.disabled = false;
+            homeBtn.style.opacity = '1.0';
         }
         return;
     }
@@ -5034,6 +5036,7 @@ let gameRunning = false;
 let roundOver = false;
 let onlineRematchLocal = false;
 let onlineRematchRemote = false;
+let onlineMatchBootstrapFrames = 0;
 const gameFrameFx = {
     hitstopFrames: 0,
     shakeFrames: 0,
@@ -5366,6 +5369,13 @@ function endRound() {
     closePauseMenu();
     dismissTrainingCharacterReselectModal();
     updateTrainingReselectInMatchButton();
+
+    console.log('[match:end]', {
+        mode: gameMode,
+        roundSeq: onlineRoundSeq,
+        p1Hp: player1?.health ?? null,
+        p2Hp: player2?.health ?? null
+    });
 
     if (gameMode === 'multiplayer' && networkSocket && isOnlineHost && player1 && player2) {
         const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
@@ -6141,6 +6151,10 @@ function gameLoop(timestamp = performance.now()) {
     const frameMs = clamp(timestamp - lastFrameTimestamp, 0.5, 100);
     lastFrameTimestamp = timestamp;
 
+    if (onlineMatchBootstrapFrames > 0) {
+        onlineMatchBootstrapFrames--;
+    }
+
     collectFrameTelemetry(frameMs);
 
     if (!isBalanceSimulationRunning) {
@@ -6466,7 +6480,7 @@ function drawMapEventUnderlay() {
 
     if (mapEventState.kind === 'peakWind') {
         const dir = mapEventState.windDirection;
-        const lines = 18 + mapEventState.level * 6;
+        const lines = Math.max(4, Math.round((18 + mapEventState.level * 6) * 0.12));
         const segLen = 72 + mapEventState.level * 8;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -6825,26 +6839,26 @@ function drawUltimateHazards() {
 
         if (hazard.kind === 'aura' || hazard.kind === 'windDomain' || hazard.kind === 'poisonSwamp') {
             if (hazard.effectVariant === 'wind-domain') {
-                const coreRadius = Math.max(34, hazard.radius * 0.58);
-                const glowRadius = Math.max(coreRadius + 26, hazard.radius * 1.08);
-                const glow = ctx.createRadialGradient(hazard.x, hazard.y, coreRadius * 0.15, hazard.x, hazard.y, glowRadius);
-                glow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-                glow.addColorStop(0.55, 'rgba(255, 255, 255, 0.52)');
-                glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                const coreRadius = Math.max(30, hazard.radius * 0.5);
+                const outerRadius = Math.max(coreRadius + 18, hazard.radius * 0.95);
+                const innerRadius = coreRadius * 0.72;
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
-                ctx.fillStyle = glow;
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.16 + 0.16 * lifeRatio})`;
                 ctx.beginPath();
-                ctx.arc(hazard.x, hazard.y, glowRadius, 0, Math.PI * 2);
+                ctx.arc(hazard.x, hazard.y, outerRadius, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.58 + 0.22 * lifeRatio})`;
+                ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(hazard.x, hazard.y, coreRadius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.22 + 0.14 * lifeRatio})`;
+                ctx.lineWidth = 1.5;
                 ctx.beginPath();
-                ctx.arc(hazard.x, hazard.y, coreRadius * 0.72, 0, Math.PI * 2);
+                ctx.arc(hazard.x, hazard.y, innerRadius, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
                 continue;
@@ -7386,6 +7400,7 @@ function openMultiplayerSetup() {
             if (data.background) {
                 gameSettings.background = data.background;
             }
+            onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
             // Set player names from server data (multiplayer)
             if (data.p1Name) {
                 if (onlinePlayerNumber === 1) {
@@ -7405,6 +7420,7 @@ function openMultiplayerSetup() {
                 gameSettings.player1Character = data.opponentCharacter;
                 gameSettings.player2Character = data.myCharacter;
             }
+            onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
         }
         startGame();
     });
@@ -7684,6 +7700,7 @@ function bindOnlineRoomSocketHandlers(socket) {
             if (data.background) {
                 gameSettings.background = data.background;
             }
+            onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
         } else {
             if (onlinePlayerNumber === 1) {
                 gameSettings.player1Character = data.myCharacter;
@@ -7692,6 +7709,7 @@ function bindOnlineRoomSocketHandlers(socket) {
                 gameSettings.player1Character = data.opponentCharacter;
                 gameSettings.player2Character = data.myCharacter;
             }
+            onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
         }
         startGame();
     });
@@ -7943,6 +7961,8 @@ function returnToRoomBrowserFromGameOver(broadcast = true) {
     gamePaused = false;
     onlinePaused = false;
     onlineRoundSeq = 0;
+    onlineRematchLocal = false;
+    onlineRematchRemote = false;
     updateRoomBrowserMessage('Returned to the room.');
     renderOnlineRoomBrowser();
     startOnlineRoomAutoRefresh();
@@ -8350,6 +8370,23 @@ function startGame() {
         // Create players with selected characters
         createPlayers();
         applyMatchIdentity();
+        if (gameMode === 'multiplayer') {
+            onlineMatchBootstrapFrames = 20;
+            if (isOnlineHost && networkSocket && player1 && player2) {
+                const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
+                sendMultiplayerStateSnapshot(myPlayer, { includeFullSync: true });
+            }
+        } else {
+            onlineMatchBootstrapFrames = 0;
+        }
+
+        console.log('[match:start]', {
+            mode: gameMode,
+            roundSeq: onlineRoundSeq,
+            p1Hp: player1?.health ?? null,
+            p2Hp: player2?.health ?? null
+        });
+
         // Cheat mode is per-match only.
         if (gameMode === 'training' && gameSettings.training.infiniteUltimate) {
             player1.ultimate = player1.maxUltimate;

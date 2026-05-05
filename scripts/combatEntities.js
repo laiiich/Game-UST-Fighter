@@ -222,6 +222,31 @@ class UltimateEffect {
         if (!variant || variant === 'default') return false;
         if (typeof images === 'undefined' || !images.effects) return false;
 
+        if (variant === 'wind-domain') {
+            const outerRadius = 72 + this.radius * 1.9;
+            const coreRadius = 34 + this.radius * 0.95;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, alpha * 0.7)})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, outerRadius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, alpha * 0.95)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, coreRadius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, alpha * 0.12)})`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, coreRadius * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            return true;
+        }
+
         const primary = {
             'wind-domain': 'wind_domain',
             'poison-swamp': 'poison_swamp',

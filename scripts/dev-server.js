@@ -303,6 +303,7 @@ function createRoomForSocket(socket, password = '') {
     password: password || '',
     phase: 'lobby',
     background: selectRandomBackground(),
+    matchSequence: 0,
     players: [],
     createdAt: Date.now()
   };
@@ -347,7 +348,9 @@ function maybeStartMatch(room) {
   if (!room.players.every(player => player.characterReady)) return;
 
   room.phase = 'playing';
+  room.matchSequence = (room.matchSequence || 0) + 1;
   io.to(room.id).emit('gameStartWithCharacters', {
+    roundSeq: room.matchSequence,
     p1Character: room.players[0].character,
     p2Character: room.players[1].character,
     p1Name: room.players[0].username,
