@@ -224,6 +224,10 @@ function applyPlayerSnapshotToPlayer(targetPlayer, data) {
 
 function applyIncomingMultiplayerStateSnapshot(data) {
     if (!data) return;
+
+    if (gameMode === 'multiplayer' && onlineMatchToken && data.matchToken && data.matchToken !== onlineMatchToken) {
+        return;
+    }
     
     // Skip stale packets from previous rounds
     if (gameMode === 'multiplayer' && typeof data.roundSeq === 'number' && data.roundSeq !== onlineRoundSeq) {
@@ -696,6 +700,7 @@ function sendMultiplayerStateSnapshot(subjectPlayer = null, options = {}) {
     const myStats = subjectRole === 'p2' ? matchStats.player2 : matchStats.player1;
     const payload = {
         roundSeq: onlineRoundSeq,
+        matchToken: onlineMatchToken,
         subjectRole,
         x: playerToSend.x,
         y: playerToSend.y,
@@ -726,6 +731,7 @@ function sendMultiplayerStateSnapshot(subjectPlayer = null, options = {}) {
     if ((options.includeFullSync !== false) && isOnlineHost && player1 && player2) {
         payload.sync = {
             roundSeq: onlineRoundSeq,
+            matchToken: onlineMatchToken,
             p1Hp: player1.health,
             p2Hp: player2.health,
             p1Ult: player1.ultimate,
@@ -1228,6 +1234,7 @@ let onlineMyName = null;
 let onlineOpponentName = null;
 let onlinePaused = false;
 let onlineRoundSeq = 0;
+let onlineMatchToken = null;
 let activeMainMenuTab = 'local';
 let onlineRoomList = [];
 let onlineCurrentRoom = null;
@@ -5483,6 +5490,9 @@ function resetGame() {
         onlineRoundSeq += 1;
     }
 
+    createPlayers();
+    applyMatchIdentity();
+
     player1.health = player1.maxHealth;
     player2.health = player2.maxHealth;
     player1.throwAmmo = player1.maxThrowAmmo;
@@ -5535,6 +5545,16 @@ function resetGame() {
     player2.attackCooldownFrames = 0;
     player1.comboWindowFrames = 0;
     player2.comboWindowFrames = 0;
+
+    if (gameMode === 'multiplayer') {
+        onlineMatchBootstrapFrames = 20;
+        if (isOnlineHost && networkSocket && player1 && player2) {
+            const myPlayer = onlinePlayerNumber === 2 ? player2 : player1;
+            sendMultiplayerStateSnapshot(myPlayer, { includeFullSync: true });
+        }
+    } else {
+        onlineMatchBootstrapFrames = 0;
+    }
     
     gameTime = 99;
     gameRunning = true;
@@ -5610,6 +5630,7 @@ function backToMenu() {
     gamePaused = false;
     onlinePaused = false;
     onlineRoundSeq = 0;
+    onlineMatchToken = null;
     gameTime = 99;
     ultimateHazards = [];
     resetMapEvents();
@@ -7318,6 +7339,7 @@ function openMultiplayerSetup() {
     onlineRematchRemote = false;
     onlinePaused = false;
     onlineRoundSeq = 0;
+    onlineMatchToken = null;
     
     statusText.textContent = `Connecting to matchmaking server as ${onlineMyName}...`;
     networkSocket = io({ transports: ['websocket'], upgrade: false });
@@ -7701,6 +7723,7 @@ function bindOnlineRoomSocketHandlers(socket) {
                 gameSettings.background = data.background;
             }
             onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
+            onlineMatchToken = data.matchToken || null;
         } else {
             if (onlinePlayerNumber === 1) {
                 gameSettings.player1Character = data.myCharacter;
@@ -7710,6 +7733,7 @@ function bindOnlineRoomSocketHandlers(socket) {
                 gameSettings.player2Character = data.myCharacter;
             }
             onlineRoundSeq = typeof data.roundSeq === 'number' ? data.roundSeq : onlineRoundSeq + 1;
+            onlineMatchToken = data.matchToken || null;
         }
         startGame();
     });
@@ -7765,6 +7789,7 @@ function openOnlineRoomBrowser() {
     onlineRematchRemote = false;
     onlinePaused = false;
     onlineRoundSeq = 0;
+    onlineMatchToken = null;
     onlineCurrentRoom = null;
     onlineSelectedRoomId = null;
     onlineRoomList = [];
@@ -7961,6 +7986,7 @@ function returnToRoomBrowserFromGameOver(broadcast = true) {
     gamePaused = false;
     onlinePaused = false;
     onlineRoundSeq = 0;
+    onlineMatchToken = null;
     onlineRematchLocal = false;
     onlineRematchRemote = false;
     updateRoomBrowserMessage('Returned to the room.');

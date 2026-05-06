@@ -38,5 +38,21 @@
     "losses": 2,
     "lastPlayedAt": 1777966888627,
     "lastCharacterKey": "desmond"
+  },
+  "Des": {
+    "username": "Des",
+    "matches": 8,
+    "wins": 3,
+    "losses": 5,
+    "lastPlayedAt": 1778052869309,
+    "lastCharacterKey": "andrew"
+  },
+  "GIbson": {
+    "username": "GIbson",
+    "matches": 3,
+    "wins": 3,
+    "losses": 0,
+    "lastPlayedAt": 1778052167494,
+    "lastCharacterKey": "cecia"
   }
 }

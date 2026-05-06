@@ -349,8 +349,10 @@ function maybeStartMatch(room) {
 
   room.phase = 'playing';
   room.matchSequence = (room.matchSequence || 0) + 1;
+  room.matchToken = `${room.id}:${room.matchSequence}`;
   io.to(room.id).emit('gameStartWithCharacters', {
     roundSeq: room.matchSequence,
+    matchToken: room.matchToken,
     p1Character: room.players[0].character,
     p2Character: room.players[1].character,
     p1Name: room.players[0].username,
@@ -469,6 +471,7 @@ io.on('connection', (socket) => {
     const roomId = socket.roomId;
     if (!roomId) return;
     const room = rooms.get(roomId);
+    room.matchToken = null;
     if (!room) return;
 
     if (data?.type === 'room') {
