@@ -1,0 +1,15 @@
+name = "game-ust-fighter"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "GAME_LOBBY"
+class_name = "GameRoomLobby"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["GameRoomLobby"]

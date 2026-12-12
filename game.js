@@ -1252,8 +1252,80 @@ let onlineRoomRefreshTimer = null;
 let onlineRoomPasswordContext = null;
 let serverLeaderboardCache = null;
 
+class CloudflareSocketClient {
+    constructor(wsUrl) {
+        this.listeners = new Map();
+        this.connected = false;
+        this.id = null;
+        this.ws = new WebSocket(wsUrl);
+
+        this.ws.addEventListener('open', () => {
+            this.connected = true;
+            this._trigger('connect');
+        });
+
+        this.ws.addEventListener('message', (evt) => {
+            try {
+                const msg = JSON.parse(evt.data);
+                if (!msg || !msg.event) return;
+                if (msg.event === 'connect' && msg.data?.id) {
+                    this.id = msg.data.id;
+                    return;
+                }
+                this._trigger(msg.event, msg.data);
+            } catch (e) {
+                // Ignore malformed payloads
+            }
+        });
+
+        this.ws.addEventListener('error', () => {
+            this._trigger('connect_error');
+        });
+
+        this.ws.addEventListener('close', () => {
+            this.connected = false;
+            this._trigger('disconnect');
+        });
+    }
+
+    on(event, fn) {
+        if (!this.listeners.has(event)) {
+            this.listeners.set(event, []);
+        }
+        this.listeners.get(event).push(fn);
+        return this;
+    }
+
+    emit(event, data) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.ws.send(JSON.stringify({ event, data }));
+        }
+        return this;
+    }
+
+    disconnect() {
+        this.connected = false;
+        if (this.ws) {
+            this.ws.close();
+        }
+    }
+
+    _trigger(event, data) {
+        const list = this.listeners.get(event);
+        if (!list) return;
+        for (const fn of list) {
+            fn(data);
+        }
+    }
+}
+
 function createOnlineSocket() {
     const socketUrl = document.querySelector('meta[name="socket-server-url"]')?.content.trim();
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!socketUrl && (!isLocalhost || typeof window.io !== 'function')) {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return new CloudflareSocketClient(`${proto}//${window.location.host}/ws`);
+    }
     const options = { transports: ['websocket'], upgrade: false };
     return socketUrl ? window.io(socketUrl, options) : window.io(options);
 }
