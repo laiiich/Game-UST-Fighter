@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="socket-server-url" content="">
     <title>UST Fighter</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥊</text></svg>">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥊</text></svg>">
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <!-- Start Screen -->
     <div id="start-screen" class="start-screen">
@@ -21,22 +24,31 @@
                         <div class="home-card">
                             <h2>Play</h2>
                             <div id="main-mode-tabs" class="home-tabs" role="tablist" aria-label="Main menu tabs">
-                                <button id="main-tab-local" type="button" class="home-tab active" role="tab" aria-selected="true" onclick="setMainMenuTab('local')">LOCAL</button>
-                                <button id="main-tab-online" type="button" class="home-tab" role="tab" aria-selected="false" onclick="setMainMenuTab('online')">ONLINE</button>
+                                <button id="main-tab-local" type="button" class="home-tab active" role="tab"
+                                    aria-selected="true" onclick="setMainMenuTab('local')">LOCAL</button>
+                                <button id="main-tab-online" type="button" class="home-tab" role="tab"
+                                    aria-selected="false" onclick="setMainMenuTab('online')">ONLINE</button>
                             </div>
 
                             <div id="main-pane-local" class="home-tab-pane active" role="tabpanel">
                                 <div class="home-mode-grid">
-                                    <button class="start-btn home-start-btn" onclick="openOnePlayerSetup()">1 PLAYER</button>
-                                    <button class="start-btn home-start-btn" onclick="openTwoPlayerSetup()">2 PLAYERS</button>
-                                    <button class="start-btn home-start-btn" onclick="openTrainingSetup()">TRAINING</button>
+                                    <button class="start-btn home-start-btn" onclick="openOnePlayerSetup()">1
+                                        PLAYER</button>
+                                    <button class="start-btn home-start-btn" onclick="openTwoPlayerSetup()">2
+                                        PLAYERS</button>
+                                    <button class="start-btn home-start-btn"
+                                        onclick="openTrainingSetup()">TRAINING</button>
+                                </div>
+                                <div class="home-row" style="margin-top: 10px;">
+                                    <button class="start-btn home-start-btn beta2-entry-btn" onclick="openBeta2Mode()">⚡ BETA 2.0 (ARCADE REVAMP)</button>
                                 </div>
                                 <p class="home-muted">Local modes run on the same device.</p>
                             </div>
 
                             <div id="main-pane-online" class="home-tab-pane" role="tabpanel">
                                 <div class="home-row">
-                                    <button class="start-btn home-start-btn online-room-btn" onclick="openOnlineRoomBrowser()">OPEN GAME ROOMS</button>
+                                    <button class="start-btn home-start-btn online-room-btn"
+                                        onclick="openOnlineRoomBrowser()">OPEN GAME ROOMS</button>
                                 </div>
                                 <p id="online-tab-status" class="home-muted">Sign in to enter online rooms.</p>
                                 <p class="home-muted">Create rooms, quick join, or pick a room from the list.</p>
@@ -46,7 +58,8 @@
                         <div class="home-card">
                             <h2>Quick Menu</h2>
                             <div class="home-quick-grid">
-                                <button class="menu-secondary-btn" onclick="openProjectDetailsMenu()">PROJECT DETAILS</button>
+                                <button class="menu-secondary-btn" onclick="openProjectDetailsMenu()">PROJECT
+                                    DETAILS</button>
                                 <button class="menu-secondary-btn" onclick="openSettingsMenu(false)">SETTINGS</button>
                                 <button class="menu-secondary-btn" onclick="openHelpMenu(false)">HELP</button>
                                 <button class="menu-secondary-btn" onclick="openAboutMenu(false)">ABOUT</button>
@@ -61,7 +74,8 @@
                                 <li><strong>Goal:</strong> reduce opponent HP to 0 (or higher HP at time-out).</li>
                                 <li><strong>Basics:</strong> move, block, dash, punch/kick/throw.</li>
                                 <li><strong>Ultimate:</strong> build meter by fighting, then use when full.</li>
-                                <li><strong>Cheat:</strong> press <strong>C</strong> (or <strong>F2</strong>) during a match.</li>
+                                <li><strong>Cheat:</strong> press <strong>C</strong> (or <strong>F2</strong>) during a
+                                    match.</li>
                             </ul>
                         </div>
 
@@ -70,8 +84,10 @@
                             <div id="auth-status" class="home-muted">Not signed in.</div>
 
                             <div id="auth-tabs" class="home-tabs" role="tablist" aria-label="Account tabs">
-                                <button id="auth-tab-login" type="button" class="home-tab active" role="tab" aria-selected="true" onclick="setAuthTab('login')">SIGN IN</button>
-                                <button id="auth-tab-register" type="button" class="home-tab" role="tab" aria-selected="false" onclick="setAuthTab('register')">REGISTER</button>
+                                <button id="auth-tab-login" type="button" class="home-tab active" role="tab"
+                                    aria-selected="true" onclick="setAuthTab('login')">SIGN IN</button>
+                                <button id="auth-tab-register" type="button" class="home-tab" role="tab"
+                                    aria-selected="false" onclick="setAuthTab('register')">REGISTER</button>
                             </div>
 
                             <div id="auth-pane-login" class="home-tab-pane active" role="tabpanel">
@@ -80,7 +96,8 @@
                                         <input id="login-username" type="text" autocomplete="username" required>
                                     </label>
                                     <label>Password
-                                        <input id="login-password" type="password" autocomplete="current-password" required>
+                                        <input id="login-password" type="password" autocomplete="current-password"
+                                            required>
                                     </label>
                                     <button type="submit" class="menu-secondary-btn">SIGN IN</button>
                                     <div id="login-error" class="home-error" aria-live="polite"></div>
@@ -90,10 +107,12 @@
                             <div id="auth-pane-register" class="home-tab-pane" role="tabpanel">
                                 <form id="register-form" class="home-form" onsubmit="handleRegister(event)">
                                     <label>Username
-                                        <input id="register-username" type="text" autocomplete="username" placeholder="e.g. alice_01" required>
+                                        <input id="register-username" type="text" autocomplete="username"
+                                            placeholder="e.g. alice_01" required>
                                     </label>
                                     <label>Password
-                                        <input id="register-password" type="password" autocomplete="new-password" placeholder="min 4 chars" required>
+                                        <input id="register-password" type="password" autocomplete="new-password"
+                                            placeholder="min 4 chars" required>
                                     </label>
                                     <button type="submit" class="menu-secondary-btn">CREATE ACCOUNT</button>
                                     <div id="register-error" class="home-error" aria-live="polite"></div>
@@ -101,7 +120,8 @@
                             </div>
 
                             <div id="auth-signed-in-actions" class="home-row" style="display: none; margin-top: 10px;">
-                                <button type="button" class="menu-secondary-btn" onclick="handleLogout()">SIGN OUT</button>
+                                <button type="button" class="menu-secondary-btn" onclick="handleLogout()">SIGN
+                                    OUT</button>
                             </div>
                         </div>
                     </div>
@@ -123,9 +143,12 @@
                 <div id="one-player-difficulty-section" class="selection-section">
                     <h2>Select CPU Difficulty</h2>
                     <div class="difficulty-options">
-                        <button class="menu-secondary-btn difficulty-btn selected" data-difficulty="easy" onclick="selectCpuDifficulty('easy', event)">EASY</button>
-                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="normal" onclick="selectCpuDifficulty('normal', event)">NORMAL</button>
-                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="hard" onclick="selectCpuDifficulty('hard', event)">HARD</button>
+                        <button class="menu-secondary-btn difficulty-btn selected" data-difficulty="easy"
+                            onclick="selectCpuDifficulty('easy', event)">EASY</button>
+                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="normal"
+                            onclick="selectCpuDifficulty('normal', event)">NORMAL</button>
+                        <button class="menu-secondary-btn difficulty-btn" data-difficulty="hard"
+                            onclick="selectCpuDifficulty('hard', event)">HARD</button>
                     </div>
                 </div>
 
@@ -134,11 +157,13 @@
                     <div class="settings-group toggles-group">
                         <label class="toggle-row" for="training-infinite-ultimate-toggle">
                             <span>Infinite Ultimate</span>
-                            <input id="training-infinite-ultimate-toggle" type="checkbox" onchange="toggleTrainingInfiniteUltimate(this.checked)">
+                            <input id="training-infinite-ultimate-toggle" type="checkbox"
+                                onchange="toggleTrainingInfiniteUltimate(this.checked)">
                         </label>
                         <label class="toggle-row" for="training-damage-stats-toggle">
                             <span>Show Damage Stats Panel</span>
-                            <input id="training-damage-stats-toggle" type="checkbox" checked onchange="toggleTrainingDamageStats(this.checked)">
+                            <input id="training-damage-stats-toggle" type="checkbox" checked
+                                onchange="toggleTrainingDamageStats(this.checked)">
                         </label>
                     </div>
                 </div>
@@ -147,19 +172,27 @@
                     <h2>Select Background</h2>
                     <div class="background-options">
                         <div class="bg-option" data-bg="peak" onclick="selectBackground('peak')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Peak</span>
                         </div>
                         <div class="bg-option" data-bg="sundial" onclick="selectBackground('sundial')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Sundial</span>
                         </div>
                         <div class="bg-option" data-bg="LSK" onclick="selectBackground('LSK')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>LSK</span>
                         </div>
                         <div class="bg-option" data-bg="shawNight" onclick="selectBackground('shawNight')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Shaw Night</span>
                         </div>
                     </div>
@@ -171,40 +204,52 @@
                         <div class="player-selection">
                             <h3>Player</h3>
                             <div class="character-options">
-                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                                <div class="char-btn" data-character="desmond" title="Desmond"
+                                    onclick="selectCharacter(1, 'desmond', event)">
                                     <img src="assets/characters/desmond.png" alt="Desmond">
                                 </div>
-                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                                <div class="char-btn" data-character="gibson" title="Gibson"
+                                    onclick="selectCharacter(1, 'gibson', event)">
                                     <img src="assets/characters/gibson.png" alt="Gibson">
                                 </div>
-                                <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(1, 'kenneth', event)">
+                                <div class="char-btn" data-character="kenneth" title="Kenneth"
+                                    onclick="selectCharacter(1, 'kenneth', event)">
                                     <img src="assets/characters/kenneth.png" alt="Kenneth">
                                 </div>
-                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                                <div class="char-btn" data-character="andrew" title="Andrew"
+                                    onclick="selectCharacter(1, 'andrew', event)">
                                     <img src="assets/characters/andrew.png" alt="Andrew">
                                 </div>
-                                <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(1, 'cecia', event)">
+                                <div class="char-btn" data-character="cecia" title="Cecia"
+                                    onclick="selectCharacter(1, 'cecia', event)">
                                     <img src="assets/characters/cecia.png" alt="Cecia">
                                 </div>
-                                <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(1, 'raymond', event)">
+                                <div class="char-btn" data-character="raymond" title="Raymond"
+                                    onclick="selectCharacter(1, 'raymond', event)">
                                     <img src="assets/characters/raymond.png" alt="Raymond">
                                 </div>
-                                <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(1, 'cindy', event)">
+                                <div class="char-btn" data-character="cindy" title="Cindy"
+                                    onclick="selectCharacter(1, 'cindy', event)">
                                     <img src="assets/characters/cindy.png" alt="Cindy">
                                 </div>
-                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                                <div class="char-btn" data-character="dyy" title="DYY"
+                                    onclick="selectCharacter(1, 'dyy', event)">
                                     <img src="assets/characters/dyy.png" alt="DYY">
                                 </div>
-                                <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(1, 'pearl', event)">
+                                <div class="char-btn" data-character="pearl" title="Pearl"
+                                    onclick="selectCharacter(1, 'pearl', event)">
                                     <img src="assets/characters/pearl.png" alt="Pearl">
                                 </div>
-                                <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(1, 'dekai', event)">
+                                <div class="char-btn" data-character="dekai" title="Dekai"
+                                    onclick="selectCharacter(1, 'dekai', event)">
                                     <img src="assets/characters/dekai.png" alt="Dekai">
                                 </div>
-                                <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(1, 'charles', event)">
+                                <div class="char-btn" data-character="charles" title="Charles"
+                                    onclick="selectCharacter(1, 'charles', event)">
                                     <img src="assets/characters/charles.png" alt="Charles">
                                 </div>
-                                <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(1, 'ziyi', event)">
+                                <div class="char-btn" data-character="ziyi" title="Ziyi"
+                                    onclick="selectCharacter(1, 'ziyi', event)">
                                     <img src="assets/characters/ziyi.png" alt="Ziyi">
                                 </div>
                             </div>
@@ -215,40 +260,52 @@
                         <div class="player-selection">
                             <h3 id="one-player-opponent-label">CPU</h3>
                             <div class="character-options">
-                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(2, 'desmond', event)">
+                                <div class="char-btn" data-character="desmond" title="Desmond"
+                                    onclick="selectCharacter(2, 'desmond', event)">
                                     <img src="assets/characters/desmond.png" alt="Desmond">
                                 </div>
-                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(2, 'gibson', event)">
+                                <div class="char-btn" data-character="gibson" title="Gibson"
+                                    onclick="selectCharacter(2, 'gibson', event)">
                                     <img src="assets/characters/gibson.png" alt="Gibson">
                                 </div>
-                                <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(2, 'kenneth', event)">
+                                <div class="char-btn" data-character="kenneth" title="Kenneth"
+                                    onclick="selectCharacter(2, 'kenneth', event)">
                                     <img src="assets/characters/kenneth.png" alt="Kenneth">
                                 </div>
-                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(2, 'andrew', event)">
+                                <div class="char-btn" data-character="andrew" title="Andrew"
+                                    onclick="selectCharacter(2, 'andrew', event)">
                                     <img src="assets/characters/andrew.png" alt="Andrew">
                                 </div>
-                                <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(2, 'cecia', event)">
+                                <div class="char-btn" data-character="cecia" title="Cecia"
+                                    onclick="selectCharacter(2, 'cecia', event)">
                                     <img src="assets/characters/cecia.png" alt="Cecia">
                                 </div>
-                                <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(2, 'raymond', event)">
+                                <div class="char-btn" data-character="raymond" title="Raymond"
+                                    onclick="selectCharacter(2, 'raymond', event)">
                                     <img src="assets/characters/raymond.png" alt="Raymond">
                                 </div>
-                                <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(2, 'cindy', event)">
+                                <div class="char-btn" data-character="cindy" title="Cindy"
+                                    onclick="selectCharacter(2, 'cindy', event)">
                                     <img src="assets/characters/cindy.png" alt="Cindy">
                                 </div>
-                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(2, 'dyy', event)">
+                                <div class="char-btn" data-character="dyy" title="DYY"
+                                    onclick="selectCharacter(2, 'dyy', event)">
                                     <img src="assets/characters/dyy.png" alt="DYY">
                                 </div>
-                                <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(2, 'pearl', event)">
+                                <div class="char-btn" data-character="pearl" title="Pearl"
+                                    onclick="selectCharacter(2, 'pearl', event)">
                                     <img src="assets/characters/pearl.png" alt="Pearl">
                                 </div>
-                                <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(2, 'dekai', event)">
+                                <div class="char-btn" data-character="dekai" title="Dekai"
+                                    onclick="selectCharacter(2, 'dekai', event)">
                                     <img src="assets/characters/dekai.png" alt="Dekai">
                                 </div>
-                                <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(2, 'charles', event)">
+                                <div class="char-btn" data-character="charles" title="Charles"
+                                    onclick="selectCharacter(2, 'charles', event)">
                                     <img src="assets/characters/charles.png" alt="Charles">
                                 </div>
-                                <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(2, 'ziyi', event)">
+                                <div class="char-btn" data-character="ziyi" title="Ziyi"
+                                    onclick="selectCharacter(2, 'ziyi', event)">
                                     <img src="assets/characters/ziyi.png" alt="Ziyi">
                                 </div>
                             </div>
@@ -260,7 +317,8 @@
 
                 <div class="menu-row-buttons">
                     <button class="menu-secondary-btn" onclick="openMainMenu()">BACK</button>
-                    <button id="one-player-start-btn" class="start-btn" onclick="startOnePlayerGame()">START FIGHT</button>
+                    <button id="one-player-start-btn" class="start-btn" onclick="startOnePlayerGame()">START
+                        FIGHT</button>
                 </div>
             </div>
 
@@ -272,19 +330,27 @@
                     <h2>Select Background</h2>
                     <div class="background-options">
                         <div class="bg-option" data-bg="peak" onclick="selectBackground('peak')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/peak.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Peak</span>
                         </div>
                         <div class="bg-option" data-bg="sundial" onclick="selectBackground('sundial')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/sundial.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Sundial</span>
                         </div>
                         <div class="bg-option" data-bg="LSK" onclick="selectBackground('LSK')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/LSK.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>LSK</span>
                         </div>
                         <div class="bg-option" data-bg="shawNight" onclick="selectBackground('shawNight')">
-                            <div class="bg-preview" style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;"></div>
+                            <div class="bg-preview"
+                                style="background-image: url('assets/backgrounds/shawNight.png'); background-size: cover; background-position: center;">
+                            </div>
                             <span>Shaw Night</span>
                         </div>
                     </div>
@@ -296,40 +362,52 @@
                         <div class="player-selection">
                             <h3>Player 1</h3>
                             <div class="character-options">
-                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                                <div class="char-btn" data-character="desmond" title="Desmond"
+                                    onclick="selectCharacter(1, 'desmond', event)">
                                     <img src="assets/characters/desmond.png" alt="Desmond">
                                 </div>
-                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                                <div class="char-btn" data-character="gibson" title="Gibson"
+                                    onclick="selectCharacter(1, 'gibson', event)">
                                     <img src="assets/characters/gibson.png" alt="Gibson">
                                 </div>
-                                <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(1, 'kenneth', event)">
+                                <div class="char-btn" data-character="kenneth" title="Kenneth"
+                                    onclick="selectCharacter(1, 'kenneth', event)">
                                     <img src="assets/characters/kenneth.png" alt="Kenneth">
                                 </div>
-                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                                <div class="char-btn" data-character="andrew" title="Andrew"
+                                    onclick="selectCharacter(1, 'andrew', event)">
                                     <img src="assets/characters/andrew.png" alt="Andrew">
                                 </div>
-                                <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(1, 'cecia', event)">
+                                <div class="char-btn" data-character="cecia" title="Cecia"
+                                    onclick="selectCharacter(1, 'cecia', event)">
                                     <img src="assets/characters/cecia.png" alt="Cecia">
                                 </div>
-                                <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(1, 'raymond', event)">
+                                <div class="char-btn" data-character="raymond" title="Raymond"
+                                    onclick="selectCharacter(1, 'raymond', event)">
                                     <img src="assets/characters/raymond.png" alt="Raymond">
                                 </div>
-                                <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(1, 'cindy', event)">
+                                <div class="char-btn" data-character="cindy" title="Cindy"
+                                    onclick="selectCharacter(1, 'cindy', event)">
                                     <img src="assets/characters/cindy.png" alt="Cindy">
                                 </div>
-                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                                <div class="char-btn" data-character="dyy" title="DYY"
+                                    onclick="selectCharacter(1, 'dyy', event)">
                                     <img src="assets/characters/dyy.png" alt="DYY">
                                 </div>
-                                <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(1, 'pearl', event)">
+                                <div class="char-btn" data-character="pearl" title="Pearl"
+                                    onclick="selectCharacter(1, 'pearl', event)">
                                     <img src="assets/characters/pearl.png" alt="Pearl">
                                 </div>
-                                <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(1, 'dekai', event)">
+                                <div class="char-btn" data-character="dekai" title="Dekai"
+                                    onclick="selectCharacter(1, 'dekai', event)">
                                     <img src="assets/characters/dekai.png" alt="Dekai">
                                 </div>
-                                <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(1, 'charles', event)">
+                                <div class="char-btn" data-character="charles" title="Charles"
+                                    onclick="selectCharacter(1, 'charles', event)">
                                     <img src="assets/characters/charles.png" alt="Charles">
                                 </div>
-                                <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(1, 'ziyi', event)">
+                                <div class="char-btn" data-character="ziyi" title="Ziyi"
+                                    onclick="selectCharacter(1, 'ziyi', event)">
                                     <img src="assets/characters/ziyi.png" alt="Ziyi">
                                 </div>
                             </div>
@@ -340,40 +418,52 @@
                         <div class="player-selection">
                             <h3>Player 2</h3>
                             <div class="character-options">
-                                <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(2, 'desmond', event)">
+                                <div class="char-btn" data-character="desmond" title="Desmond"
+                                    onclick="selectCharacter(2, 'desmond', event)">
                                     <img src="assets/characters/desmond.png" alt="Desmond">
                                 </div>
-                                <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(2, 'gibson', event)">
+                                <div class="char-btn" data-character="gibson" title="Gibson"
+                                    onclick="selectCharacter(2, 'gibson', event)">
                                     <img src="assets/characters/gibson.png" alt="Gibson">
                                 </div>
-                                <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(2, 'kenneth', event)">
+                                <div class="char-btn" data-character="kenneth" title="Kenneth"
+                                    onclick="selectCharacter(2, 'kenneth', event)">
                                     <img src="assets/characters/kenneth.png" alt="Kenneth">
                                 </div>
-                                <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(2, 'andrew', event)">
+                                <div class="char-btn" data-character="andrew" title="Andrew"
+                                    onclick="selectCharacter(2, 'andrew', event)">
                                     <img src="assets/characters/andrew.png" alt="Andrew">
                                 </div>
-                                <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(2, 'cecia', event)">
+                                <div class="char-btn" data-character="cecia" title="Cecia"
+                                    onclick="selectCharacter(2, 'cecia', event)">
                                     <img src="assets/characters/cecia.png" alt="Cecia">
                                 </div>
-                                <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(2, 'raymond', event)">
+                                <div class="char-btn" data-character="raymond" title="Raymond"
+                                    onclick="selectCharacter(2, 'raymond', event)">
                                     <img src="assets/characters/raymond.png" alt="Raymond">
                                 </div>
-                                <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(2, 'cindy', event)">
+                                <div class="char-btn" data-character="cindy" title="Cindy"
+                                    onclick="selectCharacter(2, 'cindy', event)">
                                     <img src="assets/characters/cindy.png" alt="Cindy">
                                 </div>
-                                <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(2, 'dyy', event)">
+                                <div class="char-btn" data-character="dyy" title="DYY"
+                                    onclick="selectCharacter(2, 'dyy', event)">
                                     <img src="assets/characters/dyy.png" alt="DYY">
                                 </div>
-                                <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(2, 'pearl', event)">
+                                <div class="char-btn" data-character="pearl" title="Pearl"
+                                    onclick="selectCharacter(2, 'pearl', event)">
                                     <img src="assets/characters/pearl.png" alt="Pearl">
                                 </div>
-                                <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(2, 'dekai', event)">
+                                <div class="char-btn" data-character="dekai" title="Dekai"
+                                    onclick="selectCharacter(2, 'dekai', event)">
                                     <img src="assets/characters/dekai.png" alt="Dekai">
                                 </div>
-                                <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(2, 'charles', event)">
+                                <div class="char-btn" data-character="charles" title="Charles"
+                                    onclick="selectCharacter(2, 'charles', event)">
                                     <img src="assets/characters/charles.png" alt="Charles">
                                 </div>
-                                <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(2, 'ziyi', event)">
+                                <div class="char-btn" data-character="ziyi" title="Ziyi"
+                                    onclick="selectCharacter(2, 'ziyi', event)">
                                     <img src="assets/characters/ziyi.png" alt="Ziyi">
                                 </div>
                             </div>
@@ -399,22 +489,26 @@
 
                 <div class="settings-group">
                     <label for="music-volume">Background Music Volume: <span id="music-volume-value">70</span>%</label>
-                    <input id="music-volume" type="range" min="0" max="100" value="70" oninput="updateMusicVolume(this.value)">
+                    <input id="music-volume" type="range" min="0" max="100" value="70"
+                        oninput="updateMusicVolume(this.value)">
                 </div>
 
                 <div class="settings-group">
                     <label for="sfx-volume">Sound Effect Volume: <span id="sfx-volume-value">70</span>%</label>
-                    <input id="sfx-volume" type="range" min="0" max="100" value="70" oninput="updateSfxVolume(this.value)">
+                    <input id="sfx-volume" type="range" min="0" max="100" value="70"
+                        oninput="updateSfxVolume(this.value)">
                 </div>
 
                 <div class="settings-group toggles-group">
                     <label class="toggle-row" for="adaptive-difficulty-toggle">
                         <span>Adaptive CPU Difficulty</span>
-                        <input id="adaptive-difficulty-toggle" type="checkbox" checked onchange="toggleAdaptiveDifficulty(this.checked)">
+                        <input id="adaptive-difficulty-toggle" type="checkbox" checked
+                            onchange="toggleAdaptiveDifficulty(this.checked)">
                     </label>
                     <label class="toggle-row" for="performance-mode-toggle">
                         <span>Performance Mode</span>
-                        <input id="performance-mode-toggle" type="checkbox" onchange="togglePerformanceMode(this.checked)">
+                        <input id="performance-mode-toggle" type="checkbox"
+                            onchange="togglePerformanceMode(this.checked)">
                     </label>
                 </div>
 
@@ -441,7 +535,8 @@
                 </div>
 
                 <div class="menu-row-buttons">
-                    <button id="settings-back-btn" class="menu-secondary-btn" onclick="closeSettingsMenu()">BACK</button>
+                    <button id="settings-back-btn" class="menu-secondary-btn"
+                        onclick="closeSettingsMenu()">BACK</button>
                 </div>
             </div>
 
@@ -495,7 +590,8 @@
                         <div class="room-browser-create-card">
                             <h3>Create Room</h3>
                             <label>Password (optional)
-                                <input id="create-room-password" type="password" placeholder="Leave blank for public room">
+                                <input id="create-room-password" type="password"
+                                    placeholder="Leave blank for public room">
                             </label>
                             <div class="menu-row-buttons room-browser-actions">
                                 <button class="menu-secondary-btn" onclick="createOnlineRoom()">CREATE ROOM</button>
@@ -523,40 +619,52 @@
                     <div class="player-selection mx-auto">
                         <h3>Your Character</h3>
                         <div class="character-options">
-                            <div class="char-btn" data-character="desmond" title="Desmond" onclick="selectCharacter(1, 'desmond', event)">
+                            <div class="char-btn" data-character="desmond" title="Desmond"
+                                onclick="selectCharacter(1, 'desmond', event)">
                                 <img src="assets/characters/desmond.png" alt="Desmond">
                             </div>
-                            <div class="char-btn" data-character="gibson" title="Gibson" onclick="selectCharacter(1, 'gibson', event)">
+                            <div class="char-btn" data-character="gibson" title="Gibson"
+                                onclick="selectCharacter(1, 'gibson', event)">
                                 <img src="assets/characters/gibson.png" alt="Gibson">
                             </div>
-                            <div class="char-btn" data-character="kenneth" title="Kenneth" onclick="selectCharacter(1, 'kenneth', event)">
+                            <div class="char-btn" data-character="kenneth" title="Kenneth"
+                                onclick="selectCharacter(1, 'kenneth', event)">
                                 <img src="assets/characters/kenneth.png" alt="Kenneth">
                             </div>
-                            <div class="char-btn" data-character="andrew" title="Andrew" onclick="selectCharacter(1, 'andrew', event)">
+                            <div class="char-btn" data-character="andrew" title="Andrew"
+                                onclick="selectCharacter(1, 'andrew', event)">
                                 <img src="assets/characters/andrew.png" alt="Andrew">
                             </div>
-                            <div class="char-btn" data-character="cecia" title="Cecia" onclick="selectCharacter(1, 'cecia', event)">
+                            <div class="char-btn" data-character="cecia" title="Cecia"
+                                onclick="selectCharacter(1, 'cecia', event)">
                                 <img src="assets/characters/cecia.png" alt="Cecia">
                             </div>
-                            <div class="char-btn" data-character="raymond" title="Raymond" onclick="selectCharacter(1, 'raymond', event)">
+                            <div class="char-btn" data-character="raymond" title="Raymond"
+                                onclick="selectCharacter(1, 'raymond', event)">
                                 <img src="assets/characters/raymond.png" alt="Raymond">
                             </div>
-                            <div class="char-btn" data-character="cindy" title="Cindy" onclick="selectCharacter(1, 'cindy', event)">
+                            <div class="char-btn" data-character="cindy" title="Cindy"
+                                onclick="selectCharacter(1, 'cindy', event)">
                                 <img src="assets/characters/cindy.png" alt="Cindy">
                             </div>
-                            <div class="char-btn" data-character="dyy" title="DYY" onclick="selectCharacter(1, 'dyy', event)">
+                            <div class="char-btn" data-character="dyy" title="DYY"
+                                onclick="selectCharacter(1, 'dyy', event)">
                                 <img src="assets/characters/dyy.png" alt="DYY">
                             </div>
-                            <div class="char-btn" data-character="pearl" title="Pearl" onclick="selectCharacter(1, 'pearl', event)">
+                            <div class="char-btn" data-character="pearl" title="Pearl"
+                                onclick="selectCharacter(1, 'pearl', event)">
                                 <img src="assets/characters/pearl.png" alt="Pearl">
                             </div>
-                            <div class="char-btn" data-character="dekai" title="Dekai" onclick="selectCharacter(1, 'dekai', event)">
+                            <div class="char-btn" data-character="dekai" title="Dekai"
+                                onclick="selectCharacter(1, 'dekai', event)">
                                 <img src="assets/characters/dekai.png" alt="Dekai">
                             </div>
-                            <div class="char-btn" data-character="charles" title="Charles" onclick="selectCharacter(1, 'charles', event)">
+                            <div class="char-btn" data-character="charles" title="Charles"
+                                onclick="selectCharacter(1, 'charles', event)">
                                 <img src="assets/characters/charles.png" alt="Charles">
                             </div>
-                            <div class="char-btn" data-character="ziyi" title="Ziyi" onclick="selectCharacter(1, 'ziyi', event)">
+                            <div class="char-btn" data-character="ziyi" title="Ziyi"
+                                onclick="selectCharacter(1, 'ziyi', event)">
                                 <img src="assets/characters/ziyi.png" alt="Ziyi">
                             </div>
                         </div>
@@ -566,7 +674,8 @@
                 </div>
                 <!-- We reuse player1Character under the hood for simplicity -->
                 <div class="menu-row-buttons" style="margin-top: 2rem;">
-                    <button id="multiplayer-ready-btn" class="start-btn" onclick="confirmMultiplayerCharacter()">READY</button>
+                    <button id="multiplayer-ready-btn" class="start-btn"
+                        onclick="confirmMultiplayerCharacter()">READY</button>
                     <button class="menu-secondary-btn" onclick="cancelMultiplayerMatchmaking()">LEAVE</button>
                 </div>
             </div>
@@ -613,7 +722,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- Center Timer -->
             <div class="timer-container">
                 <div class="ko-label">K.O.</div>
@@ -621,11 +730,13 @@
                     <div id="timer" class="timer-number">99</div>
                 </div>
                 <div class="hud-status-row">
-                    <span id="hud-ping-badge" class="hud-ping-badge" style="display: none;" title="Network Round-Trip Time">PING --ms</span>
-                    <button id="hud-mute-btn" type="button" class="hud-mute-btn" onclick="toggleQuickMute()" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+                    <span id="hud-ping-badge" class="hud-ping-badge" style="display: none;"
+                        title="Network Round-Trip Time">PING --ms</span>
+                    <button id="hud-mute-btn" type="button" class="hud-mute-btn" onclick="toggleQuickMute()"
+                        title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
                 </div>
             </div>
-            
+
             <!-- Player 2 HUD -->
             <div class="player-hud player2-hud">
                 <div class="hud-info">
@@ -666,6 +777,7 @@
 
         <!-- Game Canvas -->
         <canvas id="gameCanvas"></canvas>
+        <div id="beta2-crt-overlay" class="beta2-crt-overlay" style="display: none;"></div>
 
         <!-- Controls Display -->
         <div class="controls-panel">
@@ -736,14 +848,16 @@
                 <label for="training-p2-select">Dummy Character</label>
                 <select id="training-p2-select"></select>
                 <div class="training-character-modal-actions">
-                    <button class="menu-secondary-btn" onclick="applyTrainingCharacterReselect()">APPLY & RESTART</button>
+                    <button class="menu-secondary-btn" onclick="applyTrainingCharacterReselect()">APPLY &
+                        RESTART</button>
                     <button class="menu-secondary-btn" onclick="closeTrainingCharacterReselect()">CANCEL</button>
                 </div>
             </div>
         </div>
 
         <!-- In-game Pause Options -->
-        <button id="training-reselect-toggle" class="training-reselect-toggle" onclick="openTrainingCharacterReselect()" style="display: none;">RESELECT CHARACTERS</button>
+        <button id="training-reselect-toggle" class="training-reselect-toggle" onclick="openTrainingCharacterReselect()"
+            style="display: none;">RESELECT CHARACTERS</button>
         <button id="pause-menu-toggle" class="pause-menu-toggle" onclick="openPauseMenu()">OPTIONS</button>
         <div id="pause-menu" class="pause-menu" style="display: none;">
             <div class="pause-menu-content">
@@ -754,7 +868,7 @@
                 <button class="start-btn" onclick="quitGameToMenu()">QUIT GAME</button>
             </div>
         </div>
-        
+
     </div>
 
     <script src="scripts/audioManager.js"></script>
@@ -763,4 +877,5 @@
     <script src="scripts/coreMechanics.js"></script>
     <script src="game.js"></script>
 </body>
+
 </html>

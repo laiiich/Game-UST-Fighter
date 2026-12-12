@@ -563,7 +563,7 @@ body {
     background-size: cover;
     background-position: center;
     border: 4px solid #1a1a1a;
-    box-shadow: 
+    box-shadow:
         0 0 20px rgba(0, 0, 0, 0.8),
         inset 0 0 20px rgba(0, 0, 0, 0.5);
     border-radius: 8px;
@@ -577,7 +577,7 @@ body {
     bottom: -4px;
     border: 3px solid #ffd700;
     border-radius: 8px;
-    box-shadow: 
+    box-shadow:
         0 0 10px rgba(255, 215, 0, 0.6),
         inset 0 0 10px rgba(255, 215, 0, 0.3);
     pointer-events: none;
@@ -597,7 +597,7 @@ body {
     color: #fff;
     text-transform: uppercase;
     letter-spacing: 3px;
-    text-shadow: 
+    text-shadow:
         2px 2px 4px rgba(0, 0, 0, 0.9),
         0 0 10px rgba(255, 215, 0, 0.5);
     margin-bottom: 5px;
@@ -614,7 +614,7 @@ body {
     background: linear-gradient(to bottom, #1a1a1a, #000);
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 
+    box-shadow:
         0 4px 10px rgba(0, 0, 0, 0.8),
         inset 0 2px 8px rgba(0, 0, 0, 0.9);
 }
@@ -634,12 +634,12 @@ body {
     left: 3px;
     bottom: 3px;
     width: calc(100% - 6px);
-    background: linear-gradient(to bottom, 
-        #ffeb3b 0%, 
-        #ffd700 30%, 
-        #ff9800 70%, 
-        #ff5722 100%);
-    box-shadow: 
+    background: linear-gradient(to bottom,
+            #ffeb3b 0%,
+            #ffd700 30%,
+            #ff9800 70%,
+            #ff5722 100%);
+    box-shadow:
         0 0 20px rgba(255, 215, 0, 0.8),
         inset 0 2px 4px rgba(255, 255, 255, 0.5),
         inset 0 -2px 4px rgba(0, 0, 0, 0.3);
@@ -660,7 +660,7 @@ body {
     bottom: 0;
     border: 2px solid #ffd700;
     border-radius: 8px;
-    box-shadow: 
+    box-shadow:
         0 0 10px rgba(255, 215, 0, 0.5),
         inset 0 0 10px rgba(255, 215, 0, 0.2);
     pointer-events: none;
@@ -673,7 +673,7 @@ body {
     background: linear-gradient(to bottom, #1a1a1a, #000);
     border-radius: 6px;
     overflow: visible;
-    box-shadow: 
+    box-shadow:
         0 3px 8px rgba(0, 0, 0, 0.8),
         inset 0 2px 6px rgba(0, 0, 0, 0.9);
     margin-bottom: 5px;
@@ -694,11 +694,11 @@ body {
     left: 2px;
     bottom: 2px;
     width: 0%;
-    background: linear-gradient(to right, 
-        #00ffff 0%, 
-        #00bfff 50%, 
-        #0080ff 100%);
-    box-shadow: 
+    background: linear-gradient(to right,
+            #00ffff 0%,
+            #00bfff 50%,
+            #0080ff 100%);
+    box-shadow:
         0 0 15px rgba(0, 191, 255, 0.8),
         inset 0 1px 3px rgba(255, 255, 255, 0.5),
         inset 0 -1px 3px rgba(0, 0, 0, 0.3);
@@ -711,13 +711,16 @@ body {
 }
 
 @keyframes ultimate-pulse {
-    0%, 100% {
-        box-shadow: 
+
+    0%,
+    100% {
+        box-shadow:
             0 0 15px rgba(0, 191, 255, 0.8),
             inset 0 1px 3px rgba(255, 255, 255, 0.5);
     }
+
     50% {
-        box-shadow: 
+        box-shadow:
             0 0 25px rgba(0, 191, 255, 1),
             inset 0 1px 3px rgba(255, 255, 255, 0.8);
     }
@@ -736,7 +739,7 @@ body {
     bottom: 0;
     border: 2px solid #00bfff;
     border-radius: 6px;
-    box-shadow: 
+    box-shadow:
         0 0 8px rgba(0, 191, 255, 0.4),
         inset 0 0 8px rgba(0, 191, 255, 0.2);
     pointer-events: none;
@@ -764,7 +767,7 @@ body {
     background: linear-gradient(to bottom, #1a1a1a, #000);
     border-radius: 5px;
     overflow: visible;
-    box-shadow: 
+    box-shadow:
         0 2px 6px rgba(0, 0, 0, 0.8),
         inset 0 1px 4px rgba(0, 0, 0, 0.9);
     margin-bottom: 5px;
@@ -785,10 +788,10 @@ body {
     left: 2px;
     bottom: 2px;
     width: 100%;
-    background: linear-gradient(to right, 
-        #00bfff 0%, 
-        #00ffff 100%);
-    box-shadow: 
+    background: linear-gradient(to right,
+            #00bfff 0%,
+            #00ffff 100%);
+    box-shadow:
         0 0 12px rgba(0, 191, 255, 0.6),
         inset 0 1px 2px rgba(255, 255, 255, 0.4);
     transition: width 0.1s linear, background 0.3s ease;
@@ -808,7 +811,7 @@ body {
     bottom: 0;
     border: 2px solid #00bfff;
     border-radius: 5px;
-    box-shadow: 
+    box-shadow:
         0 0 6px rgba(0, 191, 255, 0.3),
         inset 0 0 6px rgba(0, 191, 255, 0.15);
     pointer-events: none;
@@ -842,7 +845,7 @@ body {
     font-weight: bold;
     color: #ff5722;
     text-transform: uppercase;
-    text-shadow: 
+    text-shadow:
         2px 2px 4px rgba(0, 0, 0, 0.9),
         0 0 10px rgba(255, 87, 34, 0.8);
     letter-spacing: 2px;
@@ -877,7 +880,7 @@ body {
 .ammo-count {
     color: #ffd700;
     font-size: 24px;
-    text-shadow: 
+    text-shadow:
         2px 2px 4px rgba(0, 0, 0, 0.9),
         0 0 10px rgba(255, 215, 0, 0.6);
     min-width: 30px;
@@ -899,7 +902,7 @@ body {
     color: #ff0000;
     text-transform: uppercase;
     letter-spacing: 8px;
-    text-shadow: 
+    text-shadow:
         3px 3px 6px rgba(0, 0, 0, 0.9),
         0 0 20px rgba(255, 0, 0, 0.8);
     margin-bottom: 5px;
@@ -910,7 +913,7 @@ body {
     border: 4px solid #ffd700;
     border-radius: 15px;
     padding: clamp(8px, 1.5vw, 15px) clamp(16px, 3vw, 30px);
-    box-shadow: 
+    box-shadow:
         0 8px 20px rgba(0, 0, 0, 0.8),
         0 0 30px rgba(255, 215, 0, 0.6),
         inset 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -921,7 +924,7 @@ body {
     font-size: clamp(36px, 6vw, 72px);
     font-weight: bold;
     color: #ffeb3b;
-    text-shadow: 
+    text-shadow:
         4px 4px 8px rgba(0, 0, 0, 0.9),
         0 0 20px rgba(255, 235, 59, 0.8),
         0 0 40px rgba(255, 215, 0, 0.5);
@@ -1250,19 +1253,19 @@ body {
         flex-direction: column;
         gap: 15px;
     }
-    
+
     .player-name {
         font-size: 18px;
     }
-    
+
     .timer {
         font-size: 36px;
     }
-    
+
     .controls-section h3 {
         font-size: 16px;
     }
-    
+
     .key {
         padding: 4px 8px;
         font-size: 12px;
@@ -1503,12 +1506,10 @@ body {
     width: 60px;
     height: 80px;
     background: currentColor;
-    clip-path: polygon(
-        45% 0%, 55% 0%, 55% 15%, 60% 15%, 60% 18%, 55% 18%, 55% 40%,
-        70% 50%, 70% 55%, 55% 45%, 55% 55%, 60% 75%, 55% 78%, 50% 60%,
-        45% 78%, 40% 75%, 45% 55%, 45% 45%, 30% 55%, 30% 50%, 45% 40%,
-        45% 18%, 40% 18%, 40% 15%, 45% 15%
-    );
+    clip-path: polygon(45% 0%, 55% 0%, 55% 15%, 60% 15%, 60% 18%, 55% 18%, 55% 40%,
+            70% 50%, 70% 55%, 55% 45%, 55% 55%, 60% 75%, 55% 78%, 50% 60%,
+            45% 78%, 40% 75%, 45% 55%, 45% 45%, 30% 55%, 30% 50%, 45% 40%,
+            45% 18%, 40% 18%, 40% 15%, 45% 15%);
 }
 
 /* Start Button */
@@ -1975,4 +1976,41 @@ body {
 
 .hud-mute-btn:active {
     transform: translateY(0);
+}
+
+
+/* Beta 2.0 Arcade Revamp Entrance & CRT Overlay */
+.beta2-entry-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #4c0519 0%, #1e1b4b 100%) !important;
+    border: 2px solid #ff2a85 !important;
+    color: #fde047 !important;
+    box-shadow: 0 0 18px rgba(255, 42, 133, 0.45) !important;
+    letter-spacing: 0.08em;
+}
+
+.beta2-entry-btn:hover {
+    border-color: #00f0ff !important;
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.6) !important;
+}
+
+.beta2-crt-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.025), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.025));
+    background-size: 100% 3px, 6px 100%;
+    box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.78);
+}
+
+.beta2-arcade-theme .health-fill {
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+}
+
+.beta2-arcade-theme .timer-display {
+    border-color: #ffd000;
+    box-shadow: 0 0 16px rgba(255, 208, 0, 0.45);
 }

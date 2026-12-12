@@ -3880,23 +3880,55 @@ class Fighter {
             ctx.stroke();
         }
         
-        // Body with torso rotation (curved spine for more organic look)
-        ctx.lineWidth = 5;
+        // Ground contact shadow
+        const groundY = getGroundY();
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
         ctx.beginPath();
-        ctx.moveTo(headX, posedBodyTopY);
-        // Quadratic curve for torso
-        const midTorsoX = (torsoTopX + torsoBottomX) / 2;
-        const midTorsoY = (shoulderY + posedBodyBottomY) / 2;
-        ctx.quadraticCurveTo(midTorsoX, midTorsoY, torsoBottomX, posedBodyBottomY);
-        ctx.stroke();
-        
-        // Shoulders (wider for better proportions)
-        ctx.lineWidth = 3;
-        const shoulderWidth = 15;
+        ctx.ellipse(baseX, groundY + 4, 38, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Full Ultimate / Super aura glow
+        if (this.ultimate >= this.maxUltimate) {
+            ctx.shadowColor = '#ffd000';
+            ctx.shadowBlur = 18;
+            ctx.strokeStyle = 'rgba(255, 208, 0, 0.55)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(baseX, (headY + posedBodyBottomY) * 0.5, 40, 68, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // Articulated martial-arts torso + flowing sash belt
+        const isP1 = this.controls?.isPlayer1;
+        const giColor = isP1 ? '#f8fafc' : '#1e1b4b';
+        const sashColor = isP1 ? '#dc2626' : '#00f0ff';
+        const torsoH = Math.max(28, posedBodyBottomY - shoulderY);
+        const torsoW = 36;
+        ctx.fillStyle = giColor;
         ctx.beginPath();
-        ctx.moveTo(torsoTopX - shoulderWidth, shoulderY);
-        ctx.lineTo(torsoTopX + shoulderWidth, shoulderY);
+        ctx.roundRect(torsoTopX - torsoW / 2, shoulderY, torsoW, torsoH, 8);
+        ctx.fill();
+
+        // Sash belt + flowing tail
+        ctx.fillStyle = sashColor;
+        ctx.fillRect(torsoTopX - torsoW / 2, posedBodyBottomY - 9, torsoW, 7);
+        const beltDir = this.facingRight ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(torsoTopX + beltDir * (torsoW / 2), posedBodyBottomY - 5);
+        ctx.quadraticCurveTo(
+            torsoTopX + beltDir * (torsoW / 2 + 14),
+            posedBodyBottomY + 4,
+            torsoTopX + beltDir * (torsoW / 2 + 20),
+            posedBodyBottomY + 16
+        );
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = sashColor;
         ctx.stroke();
+        ctx.restore();
+
+        ctx.lineWidth = 10;
         
         // Arms
         this.drawArms(torsoTopX, shoulderY);
@@ -4224,7 +4256,9 @@ class Fighter {
         const upperArmLength = this.armLength * 0.55;
         const forearmLength = this.armLength * 0.5;
         
-        ctx.lineWidth = 4;
+        const isP1 = this.controls?.isPlayer1;
+        ctx.strokeStyle = '#f1c27d';
+        ctx.lineWidth = 10;
         
         // Left arm with elbow joint
         const leftElbowX = x + Math.cos(armAngle.leftUpper) * upperArmLength * direction;
@@ -4268,13 +4302,13 @@ class Fighter {
         ctx.arc(rightElbowX, rightElbowY, 3, 0, Math.PI * 2);
         ctx.fill();
         
-        // Draw fists
-        ctx.fillStyle = '#000000';
+        // Draw fists (martial arts wraps)
+        ctx.fillStyle = isP1 ? '#dc2626' : '#00f0ff';
         ctx.beginPath();
-        ctx.arc(leftHandX, leftHandY, 4.5, 0, Math.PI * 2);
+        ctx.arc(leftHandX, leftHandY, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(rightHandX, rightHandY, 4.5, 0, Math.PI * 2);
+        ctx.arc(rightHandX, rightHandY, 7, 0, Math.PI * 2);
         ctx.fill();
 
         // Punch motion trail & impact smear
@@ -4296,6 +4330,15 @@ class Fighter {
             ctx.beginPath();
             ctx.arc(rightHandX + direction * 4, rightHandY, 8, 0, Math.PI * 2);
             ctx.fill();
+
+            // Arcade punch slash chevron
+            ctx.strokeStyle = '#ffd000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(rightHandX - direction * 14, rightHandY - 10);
+            ctx.lineTo(rightHandX + direction * 16, rightHandY);
+            ctx.lineTo(rightHandX - direction * 14, rightHandY + 10);
+            ctx.stroke();
             ctx.restore();
         }
     }
@@ -4448,6 +4491,10 @@ class Fighter {
         const legAngle = this.getLegAngle();
         const thighLength = this.legLength * 0.5;
         const calfLength = this.legLength * 0.5;
+        const isP1 = this.controls?.isPlayer1;
+        ctx.strokeStyle = '#0f172a';
+        ctx.fillStyle = '#0f172a';
+        ctx.lineWidth = 14;
         
         // Left leg (thigh + calf with knee joint)
         const leftKneeX = x + Math.cos(legAngle.leftThigh) * thighLength;
@@ -4495,11 +4542,12 @@ class Fighter {
         ctx.arc(rightKneeX, rightKneeY, 3, 0, Math.PI * 2);
         ctx.fill();
         
-        // Draw feet
-        const footSize = 7;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(leftFootX - footSize/2, leftFootY - 2, footSize, 4);
-        ctx.fillRect(rightFootX - footSize/2, rightFootY - 2, footSize, 4);
+        // Draw feet (martial arts shoes)
+        const footW = 16;
+        const footH = 8;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(leftFootX - footW / 2, leftFootY - 4, footW, footH);
+        ctx.fillRect(rightFootX - footW / 2, rightFootY - 4, footW, footH);
 
         // Kick motion arc & strike trail
         if (this.isAttacking && (this.attackType === 'kick' || this.attackType === 'lowKick' || this.attackType === 'diveKick')) {
@@ -4521,6 +4569,13 @@ class Fighter {
             ctx.beginPath();
             ctx.arc(rightFootX + dir * 5, rightFootY, 9, 0, Math.PI * 2);
             ctx.fill();
+
+            // Arcade sweeping kick crescent arc
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(rightFootX - dir * 8, rightFootY, 24, dir > 0 ? -0.65 : Math.PI - 0.65, dir > 0 ? 0.65 : Math.PI + 0.65);
+            ctx.stroke();
             ctx.restore();
         }
     }
@@ -6007,30 +6062,30 @@ function clearCpuInputs() {
 function getCpuProfile() {
     const profiles = {
         easy: {
-            thinkMin: 18,
-            thinkMax: 30,
-            attackChance: 0.35,
-            blockChance: 0.2,
-            throwChance: 0.08,
-            dashChance: 0.04,
-            jumpChance: 0.04,
-            freeFallChance: 0.06
+            thinkMin: 14,
+            thinkMax: 24,
+            attackChance: 0.42,
+            blockChance: 0.28,
+            throwChance: 0.1,
+            dashChance: 0.06,
+            jumpChance: 0.06,
+            freeFallChance: 0.08
         },
         normal: {
-            thinkMin: 10,
-            thinkMax: 18,
-            attackChance: 0.52,
-            blockChance: 0.35,
-            throwChance: 0.12,
-            dashChance: 0.08,
-            jumpChance: 0.08,
-            freeFallChance: 0.12
+            thinkMin: 7,
+            thinkMax: 13,
+            attackChance: 0.64,
+            blockChance: 0.5,
+            throwChance: 0.16,
+            dashChance: 0.12,
+            jumpChance: 0.1,
+            freeFallChance: 0.14
         },
         hard: {
-            thinkMin: 6,
-            thinkMax: 12,
-            attackChance: 0.68,
-            blockChance: 0.5,
+            thinkMin: 4,
+            thinkMax: 8,
+            attackChance: 0.8,
+            blockChance: 0.7,
             throwChance: 0.18,
             dashChance: 0.12,
             jumpChance: 0.1,
@@ -6423,6 +6478,9 @@ function renderGameState() {
     }
 
     drawBackground();
+    if (typeof beta2VisualsEnabled !== 'undefined' && beta2VisualsEnabled) {
+        drawBeta2StageAtmosphere();
+    }
     drawMapEventUnderlay();
 
     if (player1 && player2) {
@@ -6452,6 +6510,22 @@ function updateProjectiles() {
 
 function drawProjectiles() {
     projectiles.forEach(projectile => {
+        if (typeof projectile.x === 'number' && typeof projectile.y === 'number') {
+            const isP1 = projectile.owner?.controls?.isPlayer1;
+            const ringColor = isP1 ? '#00f0ff' : '#ff2a85';
+            const pulse = 1 + Math.sin(performance.now() * 0.018) * 0.16;
+            const radius = Math.max(18, (projectile.radius || 22)) * pulse;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.shadowColor = ringColor;
+            ctx.shadowBlur = 18;
+            ctx.strokeStyle = ringColor;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(projectile.x, projectile.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
         projectile.draw();
     });
 }
@@ -8724,30 +8798,30 @@ function createSeededRng(seed) {
 function getCpuProfileByDifficulty(level) {
     const profiles = {
         easy: {
-            thinkMin: 18,
-            thinkMax: 30,
-            attackChance: 0.35,
-            blockChance: 0.2,
-            throwChance: 0.08,
-            dashChance: 0.04,
-            jumpChance: 0.04,
-            freeFallChance: 0.06
+            thinkMin: 14,
+            thinkMax: 24,
+            attackChance: 0.42,
+            blockChance: 0.28,
+            throwChance: 0.1,
+            dashChance: 0.06,
+            jumpChance: 0.06,
+            freeFallChance: 0.08
         },
         normal: {
-            thinkMin: 10,
-            thinkMax: 18,
-            attackChance: 0.52,
-            blockChance: 0.35,
-            throwChance: 0.12,
-            dashChance: 0.08,
-            jumpChance: 0.08,
-            freeFallChance: 0.12
+            thinkMin: 7,
+            thinkMax: 13,
+            attackChance: 0.64,
+            blockChance: 0.5,
+            throwChance: 0.16,
+            dashChance: 0.12,
+            jumpChance: 0.1,
+            freeFallChance: 0.14
         },
         hard: {
-            thinkMin: 6,
-            thinkMax: 12,
-            attackChance: 0.68,
-            blockChance: 0.5,
+            thinkMin: 4,
+            thinkMax: 8,
+            attackChance: 0.8,
+            blockChance: 0.7,
             throwChance: 0.18,
             dashChance: 0.12,
             jumpChance: 0.1,
@@ -9734,4 +9808,61 @@ function toggleQuickMute() {
         btn.textContent = muted ? '🔇' : '🔊';
         btn.title = muted ? 'Unmute Audio' : 'Mute Audio';
     }
+}
+
+// =========================================================================
+// BETA 2.0 ARCADE REVAMP MODE
+// =========================================================================
+let beta2VisualsEnabled = false;
+
+function setBeta2Visuals(enabled) {
+    beta2VisualsEnabled = Boolean(enabled);
+    const crt = document.getElementById('beta2-crt-overlay');
+    const container = document.getElementById('game-container');
+    if (crt) crt.style.display = beta2VisualsEnabled ? 'block' : 'none';
+    if (container) container.classList.toggle('beta2-arcade-theme', beta2VisualsEnabled);
+}
+
+function openBeta2Mode() {
+    setBeta2Visuals(true);
+    if (typeof audioManager !== 'undefined' && audioManager && typeof audioManager.playUiClick === 'function') {
+        audioManager.playUiClick();
+    }
+    if (typeof openOnePlayerSetup === 'function') {
+        openOnePlayerSetup();
+    }
+}
+
+function drawBeta2StageAtmosphere() {
+    const groundY = getGroundY();
+    const now = performance.now() * 0.001;
+
+    ctx.save();
+    // Subtle dark atmospheric tint for neon contrast
+    ctx.fillStyle = 'rgba(7, 8, 17, 0.22)';
+    ctx.fillRect(0, 0, canvas.width, groundY);
+
+    // Neon floor edge line
+    const grad = ctx.createLinearGradient(0, groundY, canvas.width, groundY);
+    grad.addColorStop(0, '#00f0ff');
+    grad.addColorStop(0.5, '#ffd000');
+    grad.addColorStop(1, '#ff2a85');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    ctx.lineTo(canvas.width, groundY);
+    ctx.stroke();
+
+    // Ambient floating neon embers
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < 14; i++) {
+        const px = ((i * 97 + now * (18 + (i % 4) * 6)) % (canvas.width + 40)) - 20;
+        const py = groundY - 30 - ((i * 53 + Math.sin(now * 1.4 + i) * 28) % 260);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 240, 255, 0.35)' : 'rgba(255, 42, 133, 0.35)';
+        ctx.fillRect(px, py, 3, 3);
+    }
+    ctx.restore();
 }
