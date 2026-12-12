@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+tests
+data
+scripts/dev-server.js
+scripts/build-release.js
+test-server.js
+wrangler.toml
+worker.js
+package.json
+package-lock.json
+README.md
+PROJECT_DETAILS.md
