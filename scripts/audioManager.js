@@ -7,6 +7,13 @@ class AudioManager {
         this.bgmStarted = false;
         this.unlockBound = false;
         this.ultimateVolumeMultiplier = 1.35;
+        this.audioCtx = null;
+        this.muted = false;
+        try {
+            this.muted = localStorage.getItem('ustFighter.muted.v1') === '1';
+        } catch (e) {
+            this.muted = false;
+        }
 
         this.paths = {
             bgm: 'sound_assets/bgm/ust_anthem_game.m4a',
@@ -193,6 +200,78 @@ class AudioManager {
         sfxAudio.play().catch(() => {
             // Ignore blocked SFX playback errors.
         });
+    }
+
+    ensureAudioContext() {
+        if (this.audioCtx) {
+            if (this.audioCtx.state === 'suspended') {
+                this.audioCtx.resume().catch(() => {});
+            }
+            return this.audioCtx;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        this.audioCtx = new Ctx();
+        return this.audioCtx;
+    }
+
+    playSynthTone(freq, durationSec, type = 'sine', gainPeak = 0.14, endFreq = null) {
+        if (this.muted || this.sfxVolume <= 0) return;
+        const ctx = this.ensureAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + durationSec);
+        }
+        const vol = Math.max(0.001, Math.min(0.4, gainPeak * this.sfxVolume));
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec + 0.01);
+    }
+
+    playUiClick() {
+        this.playSynthTone(620, 0.055, 'triangle', 0.12, 880);
+    }
+
+    playCountdownBeep(isGo = false) {
+        if (isGo) {
+            this.playSynthTone(880, 0.18, 'square', 0.14, 1174);
+        } else {
+            this.playSynthTone(440, 0.1, 'sine', 0.13);
+        }
+    }
+
+    playRoundEnd(isWin = true) {
+        if (isWin) {
+            this.playSynthTone(523.25, 0.12, 'triangle', 0.15);
+            setTimeout(() => this.playSynthTone(659.25, 0.12, 'triangle', 0.15), 110);
+            setTimeout(() => this.playSynthTone(783.99, 0.24, 'triangle', 0.18), 220);
+        } else {
+            this.playSynthTone(392.0, 0.14, 'sawtooth', 0.11);
+            setTimeout(() => this.playSynthTone(311.13, 0.24, 'sawtooth', 0.11), 130);
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.bgm) {
+            this.bgm.muted = this.muted;
+        }
+        try {
+            localStorage.setItem('ustFighter.muted.v1', this.muted ? '1' : '0');
+        } catch (e) {
+            // Ignore storage errors
+        }
+        return this.muted;
     }
 }
 

@@ -2,11 +2,19 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// Set canvas size
+// Fixed logical arena resolution (2:1 aspect ratio) so gameplay physics and room size
+// are identical across all devices and window sizes.
+const ARENA_LOGICAL_WIDTH = 1280;
+const ARENA_LOGICAL_HEIGHT = 640;
+
 function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
+    if (canvas.width !== ARENA_LOGICAL_WIDTH) {
+        canvas.width = ARENA_LOGICAL_WIDTH;
+    }
+    if (canvas.height !== ARENA_LOGICAL_HEIGHT) {
+        canvas.height = ARENA_LOGICAL_HEIGHT;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
@@ -3960,8 +3968,14 @@ class Fighter {
             shieldY,
             radiusY
         );
-        glow.addColorStop(0, `rgba(210, 245, 255, ${0.36 + wave * 0.14})`);
-        glow.addColorStop(0.45, `rgba(110, 220, 255, ${0.28 + pulse * 0.18})`);
+        const staminaRatio = this.maxBlockStamina > 0 ? (this.blockStamina / this.maxBlockStamina) : 1;
+        const lowGuard = staminaRatio < 0.25;
+        const warnGuard = staminaRatio < 0.5 && !lowGuard;
+        const primaryRgb = lowGuard ? '248, 113, 113' : (warnGuard ? '250, 204, 21' : '110, 220, 255');
+        const edgeRgb = lowGuard ? '254, 202, 202' : (warnGuard ? '254, 240, 138' : '160, 235, 255');
+
+        glow.addColorStop(0, `rgba(${edgeRgb}, ${0.36 + wave * 0.14})`);
+        glow.addColorStop(0.45, `rgba(${primaryRgb}, ${0.28 + pulse * 0.18})`);
         glow.addColorStop(1, 'rgba(0, 140, 255, 0)');
 
         ctx.fillStyle = glow;
@@ -3969,7 +3983,7 @@ class Fighter {
         ctx.ellipse(shieldX, shieldY, radiusX, radiusY, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(160, 235, 255, ${0.7 + pulse * 0.2})`;
+        ctx.strokeStyle = `rgba(${edgeRgb}, ${0.7 + pulse * 0.2})`;
         ctx.lineWidth = 2.5 + pulse * 1.5;
         ctx.beginPath();
         ctx.ellipse(shieldX, shieldY, radiusX * 0.92, radiusY * 0.92, 0, 0, Math.PI * 2);
@@ -4185,11 +4199,33 @@ class Fighter {
         // Draw fists
         ctx.fillStyle = '#000000';
         ctx.beginPath();
-        ctx.arc(leftHandX, leftHandY, 4, 0, Math.PI * 2);
+        ctx.arc(leftHandX, leftHandY, 4.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(rightHandX, rightHandY, 4, 0, Math.PI * 2);
+        ctx.arc(rightHandX, rightHandY, 4.5, 0, Math.PI * 2);
         ctx.fill();
+
+        // Punch motion trail & impact smear
+        if (this.isAttacking && (this.attackType === 'punch' || this.attackType === 'uppercut')) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const grad = ctx.createLinearGradient(rightElbowX, rightElbowY, rightHandX, rightHandY);
+            grad.addColorStop(0, 'rgba(255, 200, 80, 0)');
+            grad.addColorStop(1, 'rgba(255, 220, 120, 0.75)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(rightElbowX, rightElbowY);
+            ctx.lineTo(rightHandX + direction * 8, rightHandY);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 235, 150, 0.55)';
+            ctx.beginPath();
+            ctx.arc(rightHandX + direction * 4, rightHandY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
     }
     
     getArmAngle() {
@@ -4388,10 +4424,33 @@ class Fighter {
         ctx.fill();
         
         // Draw feet
-        const footSize = 6;
+        const footSize = 7;
         ctx.fillStyle = '#000000';
         ctx.fillRect(leftFootX - footSize/2, leftFootY - 2, footSize, 4);
         ctx.fillRect(rightFootX - footSize/2, rightFootY - 2, footSize, 4);
+
+        // Kick motion arc & strike trail
+        if (this.isAttacking && (this.attackType === 'kick' || this.attackType === 'lowKick' || this.attackType === 'diveKick')) {
+            const dir = this.facingRight ? 1 : -1;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const kickGrad = ctx.createLinearGradient(rightKneeX, rightKneeY, rightFootX, rightFootY);
+            kickGrad.addColorStop(0, 'rgba(96, 165, 250, 0)');
+            kickGrad.addColorStop(1, 'rgba(147, 197, 253, 0.8)');
+            ctx.strokeStyle = kickGrad;
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(rightKneeX, rightKneeY);
+            ctx.lineTo(rightFootX + dir * 10, rightFootY);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(191, 219, 254, 0.5)';
+            ctx.beginPath();
+            ctx.arc(rightFootX + dir * 5, rightFootY, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
     }
     
     getLegAngle() {
@@ -5832,6 +5891,11 @@ window.addEventListener('keyup', (e) => {
 });
 
 document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        lastFrameTimestamp = performance.now();
+        simulationAccumulatorMs = 0;
+        return;
+    }
     if (gameMode === 'multiplayer') {
         return;
     }
@@ -6172,6 +6236,9 @@ let animationId = null;
 // }
 
 let lastFrameTimestamp = performance.now();
+let simulationAccumulatorMs = 0;
+const FIXED_STEP_MS = 1000 / 60;
+let lastPingSentAtMs = 0;
 
 function gameLoop(timestamp = performance.now()) {
     const frameMs = clamp(timestamp - lastFrameTimestamp, 0.5, 100);
@@ -6183,8 +6250,20 @@ function gameLoop(timestamp = performance.now()) {
 
     collectFrameTelemetry(frameMs);
 
+    if (typeof networkSocket !== 'undefined' && networkSocket && networkSocket.connected && gameMode === 'multiplayer') {
+        if (timestamp - lastPingSentAtMs >= 2000) {
+            lastPingSentAtMs = timestamp;
+            networkSocket.emit('pingCheck', performance.now());
+        }
+    }
+
     if (!isBalanceSimulationRunning) {
-        updateGameState(frameMs, timestamp);
+        simulationAccumulatorMs = Math.min(simulationAccumulatorMs + frameMs, FIXED_STEP_MS * 4);
+        while (simulationAccumulatorMs >= FIXED_STEP_MS) {
+            updateGameState(FIXED_STEP_MS, timestamp);
+            simulationAccumulatorMs -= FIXED_STEP_MS;
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         renderGameState();
     }
     animationId = requestAnimationFrame(gameLoop);
@@ -7348,6 +7427,20 @@ function openMultiplayerSetup() {
     
     statusText.textContent = `Connecting to matchmaking server as ${onlineMyName}...`;
     networkSocket = createOnlineSocket();
+
+    networkSocket.on('pongCheck', (sentAtMs) => {
+        const badge = document.getElementById('hud-ping-badge');
+        if (!badge || typeof sentAtMs !== 'number') return;
+        const rtt = Math.max(1, Math.round(performance.now() - sentAtMs));
+        badge.style.display = 'inline-block';
+        badge.textContent = `PING ${rtt}ms`;
+        badge.classList.remove('ping-warn', 'ping-bad');
+        if (rtt >= 160) {
+            badge.classList.add('ping-bad');
+        } else if (rtt >= 80) {
+            badge.classList.add('ping-warn');
+        }
+    });
 
     networkSocket.on('connect_error', () => {
         const message = 'Online server unavailable. Check the Socket.IO server URL and deployment.';
@@ -9558,3 +9651,15 @@ window.addEventListener('DOMContentLoaded', () => {
     // Example: http://localhost:5173/?woodSim=1&seed=1&matches=1&maxFrames=2400&waitAfterUltimate=120
     maybeRunWoodSimulationFromUrl();
 });
+
+function toggleQuickMute() {
+    if (typeof audioManager === 'undefined' || !audioManager || typeof audioManager.toggleMute !== 'function') {
+        return;
+    }
+    const muted = audioManager.toggleMute();
+    const btn = document.getElementById('hud-mute-btn');
+    if (btn) {
+        btn.textContent = muted ? '🔇' : '🔊';
+        btn.title = muted ? 'Unmute Audio' : 'Mute Audio';
+    }
+}

@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { Server } = require('socket.io');
 
 const port = Number(process.env.PORT || 8000);
@@ -52,9 +53,40 @@ const server = http.createServer((req, res) => {
       }
 
       const ext = path.extname(targetPath).toLowerCase();
+      const contentType = mimeTypes[ext] || 'application/octet-stream';
+      const isHtml = ext === '.html';
+      const isMedia = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.mp3', '.m4a'].includes(ext);
+      const cacheControl = isHtml
+        ? 'no-cache'
+        : (isMedia ? 'public, max-age=86400' : 'public, max-age=3600');
+
+      const compressible = ['.html', '.js', '.css', '.json', '.svg'].includes(ext);
+      const acceptEncoding = String(req.headers['accept-encoding'] || '');
+
+      if (compressible && acceptEncoding.includes('gzip') && data.length > 1024) {
+        zlib.gzip(data, (zipErr, compressed) => {
+          if (zipErr) {
+            res.writeHead(200, {
+              'Content-Type': contentType,
+              'Cache-Control': cacheControl
+            });
+            res.end(data);
+            return;
+          }
+          res.writeHead(200, {
+            'Content-Type': contentType,
+            'Content-Encoding': 'gzip',
+            'Vary': 'Accept-Encoding',
+            'Cache-Control': cacheControl
+          });
+          res.end(compressed);
+        });
+        return;
+      }
+
       res.writeHead(200, {
-        'Content-Type': mimeTypes[ext] || 'application/octet-stream',
-        'Cache-Control': 'no-store'
+        'Content-Type': contentType,
+        'Cache-Control': cacheControl
       });
       res.end(data);
     });
@@ -82,12 +114,18 @@ function loadLeaderboardBoard() {
   }
 }
 
+let leaderboardSaveTimer = null;
 function saveLeaderboardBoard(board) {
-  try {
-    fs.writeFileSync(leaderboardFilePath, `${JSON.stringify(board || {}, null, 2)}\n`, 'utf8');
-  } catch (error) {
-    // Ignore
+  if (leaderboardSaveTimer) {
+    clearTimeout(leaderboardSaveTimer);
   }
+  const snapshot = `${JSON.stringify(board || {}, null, 2)}\n`;
+  leaderboardSaveTimer = setTimeout(() => {
+    leaderboardSaveTimer = null;
+    fs.promises.writeFile(leaderboardFilePath, snapshot, 'utf8').catch(() => {
+      // Ignore write errors in dev server
+    });
+  }, 150);
 }
 
 function ensureLeaderboardEntry(board, username) {
@@ -378,6 +416,10 @@ io.on('connection', (socket) => {
 
   socket.on('leaderboardRequest', () => {
     socket.emit('leaderboardUpdate', { board: leaderboardBoard });
+  });
+
+  socket.on('pingCheck', (clientTs) => {
+    socket.emit('pongCheck', clientTs);
   });
 
   socket.on('joinMatchmaking', (payload) => {
