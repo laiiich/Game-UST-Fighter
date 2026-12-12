@@ -278,7 +278,7 @@ class UltimateEffect {
         for (let i = 0; i < keys.length; i++) {
             const key = keys[i];
             const img = images.effects[key];
-            if (!img || !img.complete) continue;
+            if (!img || !img.complete || img.naturalWidth === 0) continue;
 
             const size = baseSize * (i === 0 ? 1 : 0.75);
             const a = Math.max(0, Math.min(1, alpha * (i === 0 ? 0.95 : 0.7)));
@@ -680,7 +680,7 @@ class Projectile {
         // Optional SVG trail (e.g. missiles)
         if (this.vfxTrailKey && typeof images !== 'undefined' && images.effects) {
             const trailImg = images.effects[this.vfxTrailKey];
-            if (trailImg && trailImg.complete) {
+            if (trailImg && trailImg.complete && trailImg.naturalWidth > 0) {
                 const speed = Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY) || 1;
                 const size = Math.max(36, this.radius * 2.6);
                 const angle = Math.atan2(this.velocityY, this.velocityX);
@@ -704,7 +704,7 @@ class Projectile {
         }
 
         const ammoImg = images.ammos[this.ammoImage];
-        if (ammoImg && ammoImg.complete) {
+        if (ammoImg && ammoImg.complete && ammoImg.naturalWidth > 0) {
             const size = this.drawRadius * 2;
             ctx.drawImage(ammoImg, -this.drawRadius, -this.drawRadius, size, size);
         } else {
@@ -785,7 +785,7 @@ class SpriteEffect {
     draw() {
         if (typeof images === 'undefined' || !images.effects) return;
         const img = images.effects[this.effectKey];
-        if (!img || !img.complete) return;
+        if (!img || !img.complete || img.naturalWidth === 0) return;
 
         const progress = this.frame / this.maxFrames;
         const a = Math.max(0, Math.min(1, this.alpha * (1 - progress)));

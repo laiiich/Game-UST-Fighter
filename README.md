@@ -19,6 +19,20 @@ Notes:
 - Online pairing requires the dev server above (for Socket.io).
 - Single-player modes can also work by opening `index.html` directly, but pairing will not.
 
+## Cloudflare Worker CI/CD
+
+The `game-ust-fighter` Cloudflare Worker is connected to this GitHub repository. Cloudflare Workers Builds handles deployment from the configured production branch; the GitHub Actions workflow in this repository runs tests and builds the project separately.
+
+To make Cloudflare run the tests before deploying, set its Worker **Build command** to `npm test && npm run build`. Keep the **Deploy command** set to `npx wrangler deploy`.
+
+The Worker serves static assets, so online matchmaking and rooms still require a separately hosted Socket.IO server. Set its base URL in the `socket-server-url` meta tag in `index.html`, for example:
+
+```html
+<meta name="socket-server-url" content="https://your-socket-server.example.com">
+```
+
+Leave the value empty when serving the game and Socket.IO server from the same origin.
+
 ## Home Page Requirements (Accounts + Session + Pair Up)
 
 - **Register**: create an account (stored in `localStorage`).

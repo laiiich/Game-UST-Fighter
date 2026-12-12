@@ -1,4 +1,7 @@
-name: CI/CD Pipeline
+name: CI Checks
+
+permissions:
+  contents: read
 
 on:
   push:

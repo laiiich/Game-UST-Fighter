@@ -49,4 +49,10 @@ for (const item of includeItems) {
   copyRecursive(sourcePath, destinationPath);
 }
 
+const socketIoPackageRoot = path.dirname(require.resolve('socket.io/package.json'));
+const socketIoClientPath = path.join(socketIoPackageRoot, 'client-dist', 'socket.io.min.js');
+const socketIoClientOutputPath = path.join(distDir, 'socket.io', 'socket.io.js');
+fs.mkdirSync(path.dirname(socketIoClientOutputPath), { recursive: true });
+fs.copyFileSync(socketIoClientPath, socketIoClientOutputPath);
+
 console.log(`Build complete. Deploy folder: ${distDir}`);

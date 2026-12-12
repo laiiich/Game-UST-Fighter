@@ -770,7 +770,7 @@ function sendMultiplayerStateSnapshot(subjectPlayer = null, options = {}) {
 
 function drawEffectSprite(effectKey, x, y, size, options = {}) {
     const img = images.effects?.[effectKey];
-    if (!img || !img.complete) return false;
+    if (!img || !img.complete || img.naturalWidth === 0) return false;
 
     const s = Math.max(1, Number(size || 0));
     const alpha = clamp(typeof options.alpha === 'number' ? options.alpha : 1, 0, 1);
@@ -866,7 +866,6 @@ function loadImages() {
     });
     
     // Load ammos
-    // Note: ammo files are currently named "*Ammo.PNG" (uppercase extension).
     CHARACTER_ASSET_KEYS.forEach((characterKey) => {
         const ammoImage = new Image();
         ammoImage.src = `assets/ammos/${characterKey}Ammo.PNG`;
@@ -1244,6 +1243,12 @@ let onlineSocketHandlersBound = false;
 let onlineRoomRefreshTimer = null;
 let onlineRoomPasswordContext = null;
 let serverLeaderboardCache = null;
+
+function createOnlineSocket() {
+    const socketUrl = document.querySelector('meta[name="socket-server-url"]')?.content.trim();
+    const options = { transports: ['websocket'], upgrade: false };
+    return socketUrl ? window.io(socketUrl, options) : window.io(options);
+}
 
 const performanceTelemetry = {
     fps: 0,
@@ -3778,7 +3783,7 @@ class Fighter {
         
         // Draw character head image with slight tilt
         const img = images.characters[this.getCharacterAssetKey()];
-        if (img && img.complete) {
+        if (img && img.complete && img.naturalWidth > 0) {
             ctx.save();
             ctx.translate(headX, headY);
             // Slight head tilt when walking
@@ -7052,7 +7057,7 @@ function drawBackground() {
     // Draw background image with lighter and blurry effect
     const bgImg = images.backgrounds[gameSettings.background];
     
-    if (bgImg && bgImg.complete) {
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         if (lowFx) {
             ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
         } else {
@@ -7327,7 +7332,7 @@ function openMultiplayerSetup() {
     const statusText = document.getElementById('multiplayer-matchmaking-text');
     
     if (!window.io) {
-        statusText.textContent = "Socket.io not found! Server restart required.";
+        statusText.textContent = 'Socket.IO client unavailable. Rebuild and redeploy the site.';
         return;
     }
 
@@ -7342,7 +7347,14 @@ function openMultiplayerSetup() {
     onlineMatchToken = null;
     
     statusText.textContent = `Connecting to matchmaking server as ${onlineMyName}...`;
-    networkSocket = io({ transports: ['websocket'], upgrade: false });
+    networkSocket = createOnlineSocket();
+
+    networkSocket.on('connect_error', () => {
+        const message = 'Online server unavailable. Check the Socket.IO server URL and deployment.';
+        statusText.textContent = message;
+        const homeStatus = document.getElementById('pair-status');
+        if (homeStatus) homeStatus.textContent = `Status: ${message}`;
+    });
 
     networkSocket.on('connect', () => {
         statusText.textContent = `Connected. Searching opponent for ${onlineMyName}...`;
@@ -7618,11 +7630,11 @@ function ensureOnlineRoomSocket() {
         return networkSocket;
     }
     if (!window.io) {
-        updateRoomBrowserMessage('Socket.io not found! Server restart required.');
+        updateRoomBrowserMessage('Socket.IO client unavailable. Rebuild and redeploy the site.');
         return null;
     }
 
-    networkSocket = io({ transports: ['websocket'], upgrade: false });
+    networkSocket = createOnlineSocket();
     bindOnlineRoomSocketHandlers(networkSocket);
     return networkSocket;
 }
@@ -7636,6 +7648,10 @@ function bindOnlineRoomSocketHandlers(socket) {
         socket.emit('roomListRequest', { username });
         socket.emit('leaderboardRequest');
         updateRoomBrowserMessage('Connected. Loading rooms...');
+    });
+
+    socket.on('connect_error', () => {
+        updateRoomBrowserMessage('Online server unavailable. Check the Socket.IO server URL and deployment.');
     });
 
     socket.on('leaderboardUpdate', (data) => {
@@ -8243,7 +8259,7 @@ function setCharacterPreview(elementId, characterKey) {
     if (!preview) return;
 
     const img = getCharacterImageByKey(characterKey);
-    if (!img || !img.complete) return;
+    if (!img || !img.complete || img.naturalWidth === 0) return;
 
     preview.style.backgroundImage = `url('${img.src}')`;
     preview.style.backgroundSize = 'contain';
@@ -8366,10 +8382,10 @@ function startGame() {
         const p1PortraitImg = getCharacterImageByKey(gameSettings.player1Character);
         const p2PortraitImg = getCharacterImageByKey(gameSettings.player2Character);
         
-        if (p1PortraitImg && p1PortraitImg.complete) {
+        if (p1PortraitImg && p1PortraitImg.complete && p1PortraitImg.naturalWidth > 0) {
             document.getElementById('p1-portrait').style.backgroundImage = `url('${p1PortraitImg.src}')`;
         }
-        if (p2PortraitImg && p2PortraitImg.complete) {
+        if (p2PortraitImg && p2PortraitImg.complete && p2PortraitImg.naturalWidth > 0) {
             document.getElementById('p2-portrait').style.backgroundImage = `url('${p2PortraitImg.src}')`;
         }
         
