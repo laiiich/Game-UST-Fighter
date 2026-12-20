@@ -3865,7 +3865,7 @@ class Fighter {
         const img = images.characters[this.getCharacterAssetKey()];
         if (img && img.complete && img.naturalWidth > 0) {
             ctx.save();
-            ctx.translate(headX, headY);
+            ctx.translate(headX, headY + 10);
             // Slight head tilt when walking
             if (this.isWalking) {
                 ctx.rotate(this.torsoRotation * 0.05);
@@ -3888,8 +3888,8 @@ class Fighter {
         ctx.ellipse(baseX, groundY + 4, 38, 9, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Full Ultimate / Super aura glow
-        if (this.ultimate >= this.maxUltimate) {
+        // Full Ultimate / Super aura glow + shockwave rings
+        if (this.ultimate >= this.maxUltimate || (this.isAttacking && this.attackType === 'ultimate')) {
             ctx.shadowColor = '#ffd000';
             ctx.shadowBlur = 18;
             ctx.strokeStyle = 'rgba(255, 208, 0, 0.55)';
@@ -3897,6 +3897,17 @@ class Fighter {
             ctx.beginPath();
             ctx.ellipse(baseX, (headY + posedBodyBottomY) * 0.5, 40, 68, 0, 0, Math.PI * 2);
             ctx.stroke();
+
+            if (this.isAttacking && this.attackType === 'ultimate') {
+                const pulse = (performance.now() * 0.25) % 90;
+                ctx.strokeStyle = 'rgba(255, 208, 0, 0.75)';
+                ctx.lineWidth = 4;
+                for (let r = 30; r <= 120; r += 45) {
+                    ctx.beginPath();
+                    ctx.arc(baseX, (headY + posedBodyBottomY) * 0.5, r + pulse, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
             ctx.shadowBlur = 0;
         }
 
@@ -4257,90 +4268,77 @@ class Fighter {
         const forearmLength = this.armLength * 0.5;
         
         const isP1 = this.controls?.isPlayer1;
+        const isKickingState = this.attackType === 'kick' || this.attackType === 'lowKick' || this.attackType === 'diveKick' || this.animationState === 'kick';
+        const isPunching = this.isAttacking && !isKickingState && (this.attackType === 'punch' || this.attackType === 'uppercut' || this.animationState === 'punch');
         ctx.strokeStyle = '#f1c27d';
         ctx.lineWidth = 10;
-        
-        // Left arm with elbow joint
-        const leftElbowX = x + Math.cos(armAngle.leftUpper) * upperArmLength * direction;
-        const leftElbowY = y + Math.sin(armAngle.leftUpper) * upperArmLength;
-        const leftHandX = leftElbowX + Math.cos(armAngle.leftFore) * forearmLength * direction;
-        const leftHandY = leftElbowY + Math.sin(armAngle.leftFore) * forearmLength;
-        
-        ctx.beginPath();
-        ctx.moveTo(x - 15, y); // From left shoulder
-        ctx.lineTo(leftElbowX, leftElbowY);
-        ctx.stroke();
-        
-        ctx.beginPath();
-        ctx.moveTo(leftElbowX, leftElbowY);
-        ctx.lineTo(leftHandX, leftHandY);
-        ctx.stroke();
-        
-        // Left elbow joint
-        ctx.beginPath();
-        ctx.arc(leftElbowX, leftElbowY, 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Right arm with elbow joint
-        const rightElbowX = x + Math.cos(armAngle.rightUpper) * upperArmLength * direction;
-        const rightElbowY = y + Math.sin(armAngle.rightUpper) * upperArmLength;
-        const rightHandX = rightElbowX + Math.cos(armAngle.rightFore) * forearmLength * direction;
-        const rightHandY = rightElbowY + Math.sin(armAngle.rightFore) * forearmLength;
-        
-        ctx.beginPath();
-        ctx.moveTo(x + 15, y); // From right shoulder
-        ctx.lineTo(rightElbowX, rightElbowY);
-        ctx.stroke();
-        
-        ctx.beginPath();
-        ctx.moveTo(rightElbowX, rightElbowY);
-        ctx.lineTo(rightHandX, rightHandY);
-        ctx.stroke();
-        
-        // Right elbow joint
-        ctx.beginPath();
-        ctx.arc(rightElbowX, rightElbowY, 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Draw fists (martial arts wraps)
-        ctx.fillStyle = isP1 ? '#dc2626' : '#00f0ff';
-        ctx.beginPath();
-        ctx.arc(leftHandX, leftHandY, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(rightHandX, rightHandY, 7, 0, Math.PI * 2);
-        ctx.fill();
 
-        // Punch motion trail & impact smear
-        if (this.isAttacking && (this.attackType === 'punch' || this.attackType === 'uppercut')) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const grad = ctx.createLinearGradient(rightElbowX, rightElbowY, rightHandX, rightHandY);
-            grad.addColorStop(0, 'rgba(255, 200, 80, 0)');
-            grad.addColorStop(1, 'rgba(255, 220, 120, 0.75)');
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 8;
-            ctx.lineCap = 'round';
+        if (isPunching) {
+            if (this.attackFrame <= 1) {
+                console.log('[action:punch]', { player: isP1 ? 'P1' : 'P2', attackType: this.attackType, animationState: this.animationState });
+            }
+            // Reference-style crisp horizontal punch pose
+            const guardHandX = x + direction * 14;
+            const guardHandY = y + 4;
+            const punchHandX = x + direction * 68;
+            const punchHandY = this.attackType === 'uppercut' ? y - 22 : y + 10;
+
             ctx.beginPath();
-            ctx.moveTo(rightElbowX, rightElbowY);
-            ctx.lineTo(rightHandX + direction * 8, rightHandY);
+            ctx.moveTo(x - direction * 6, y + 12);
+            ctx.lineTo(guardHandX, guardHandY);
             ctx.stroke();
 
-            ctx.fillStyle = 'rgba(255, 235, 150, 0.55)';
             ctx.beginPath();
-            ctx.arc(rightHandX + direction * 4, rightHandY, 8, 0, Math.PI * 2);
+            ctx.moveTo(x + direction * 8, y + 14);
+            ctx.lineTo(punchHandX, punchHandY);
+            ctx.stroke();
+
+            ctx.fillStyle = isP1 ? '#dc2626' : '#00f0ff';
+            ctx.beginPath();
+            ctx.arc(guardHandX, guardHandY, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(punchHandX, punchHandY, 7, 0, Math.PI * 2);
             ctx.fill();
 
-            // Arcade punch slash chevron
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
             ctx.strokeStyle = '#ffd000';
-            ctx.lineWidth = 3.5;
+            ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.moveTo(rightHandX - direction * 14, rightHandY - 10);
-            ctx.lineTo(rightHandX + direction * 16, rightHandY);
-            ctx.lineTo(rightHandX - direction * 14, rightHandY + 10);
+            ctx.moveTo(x + direction * 45, punchHandY - 8);
+            ctx.lineTo(x + direction * 86, punchHandY);
+            ctx.lineTo(x + direction * 45, punchHandY + 8);
             ctx.stroke();
             ctx.restore();
+            return;
         }
+        
+        // Reference-style idle, walk, and block arm poses
+        const bob = Math.sin((this.animationFrame || 0) * 0.16) * 4;
+        const backHandX = this.isBlocking ? x + direction * 18 : x + direction * 14;
+        const backHandY = this.isBlocking ? y - 4 : y + 4 + bob;
+        const leadHandX = this.isBlocking ? x + direction * 22 : x + direction * 26;
+        const leadHandY = this.isBlocking ? y + 6 : y + 18 - bob;
+
+        ctx.beginPath();
+        ctx.moveTo(x - direction * 6, y + 12);
+        ctx.lineTo(backHandX, backHandY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x + direction * 8, y + 14);
+        ctx.lineTo(leadHandX, leadHandY);
+        ctx.stroke();
+
+        // Colored martial arts fist wraps
+        ctx.fillStyle = isP1 ? '#dc2626' : '#00f0ff';
+        ctx.beginPath();
+        ctx.arc(backHandX, backHandY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(leadHandX, leadHandY, 7, 0, Math.PI * 2);
+        ctx.fill();
     }
     
     getArmAngle() {
@@ -4492,92 +4490,74 @@ class Fighter {
         const thighLength = this.legLength * 0.5;
         const calfLength = this.legLength * 0.5;
         const isP1 = this.controls?.isPlayer1;
+        const isKicking = this.isAttacking && (this.attackType === 'kick' || this.attackType === 'lowKick' || this.attackType === 'diveKick' || this.animationState === 'kick');
         ctx.strokeStyle = '#0f172a';
         ctx.fillStyle = '#0f172a';
         ctx.lineWidth = 14;
-        
-        // Left leg (thigh + calf with knee joint)
-        const leftKneeX = x + Math.cos(legAngle.leftThigh) * thighLength;
-        const leftKneeY = y + Math.sin(legAngle.leftThigh) * thighLength;
-        const leftFootX = leftKneeX + Math.cos(legAngle.leftCalf) * calfLength;
-        const leftFootY = leftKneeY + Math.sin(legAngle.leftCalf) * calfLength;
-        
-        // Draw left thigh
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(leftKneeX, leftKneeY);
-        ctx.stroke();
-        
-        // Draw left calf
-        ctx.beginPath();
-        ctx.moveTo(leftKneeX, leftKneeY);
-        ctx.lineTo(leftFootX, leftFootY);
-        ctx.stroke();
-        
-        // Left knee joint
-        ctx.beginPath();
-        ctx.arc(leftKneeX, leftKneeY, 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Right leg (thigh + calf with knee joint)
-        const rightKneeX = x + Math.cos(legAngle.rightThigh) * thighLength;
-        const rightKneeY = y + Math.sin(legAngle.rightThigh) * thighLength;
-        const rightFootX = rightKneeX + Math.cos(legAngle.rightCalf) * calfLength;
-        const rightFootY = rightKneeY + Math.sin(legAngle.rightCalf) * calfLength;
-        
-        // Draw right thigh
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(rightKneeX, rightKneeY);
-        ctx.stroke();
-        
-        // Draw right calf
-        ctx.beginPath();
-        ctx.moveTo(rightKneeX, rightKneeY);
-        ctx.lineTo(rightFootX, rightFootY);
-        ctx.stroke();
-        
-        // Right knee joint
-        ctx.beginPath();
-        ctx.arc(rightKneeX, rightKneeY, 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Draw feet (martial arts shoes)
-        const footW = 16;
-        const footH = 8;
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(leftFootX - footW / 2, leftFootY - 4, footW, footH);
-        ctx.fillRect(rightFootX - footW / 2, rightFootY - 4, footW, footH);
 
-        // Kick motion arc & strike trail
-        if (this.isAttacking && (this.attackType === 'kick' || this.attackType === 'lowKick' || this.attackType === 'diveKick')) {
+        if (isKicking) {
+            if (this.attackFrame <= 1) {
+                console.log('[action:kick]', { player: isP1 ? 'P1' : 'P2', attackType: this.attackType, animationState: this.animationState });
+            }
             const dir = this.facingRight ? 1 : -1;
+            const legH = this.legLength || 60;
+            const kickY = this.attackType === 'lowKick' ? y + legH - 12 : y - 16;
+
+            // Planted back leg
+            ctx.beginPath();
+            ctx.moveTo(x - dir * 8, y);
+            ctx.lineTo(x - dir * 18, y + legH * 0.5);
+            ctx.lineTo(x - dir * 22, y + legH - 4);
+            ctx.stroke();
+
+            // Extended kicking leg
+            ctx.beginPath();
+            ctx.moveTo(x + dir * 8, y);
+            ctx.lineTo(x + dir * 38, kickY);
+            ctx.lineTo(x + dir * 76, kickY - 6);
+            ctx.stroke();
+
+            // White martial arts shoe on back foot
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x - dir * 22 - 8, y + legH - 8, 16, 8);
+
+            // Sweeping kick energy arc
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            const kickGrad = ctx.createLinearGradient(rightKneeX, rightKneeY, rightFootX, rightFootY);
-            kickGrad.addColorStop(0, 'rgba(96, 165, 250, 0)');
-            kickGrad.addColorStop(1, 'rgba(147, 197, 253, 0.8)');
-            ctx.strokeStyle = kickGrad;
-            ctx.lineWidth = 10;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(rightKneeX, rightKneeY);
-            ctx.lineTo(rightFootX + dir * 10, rightFootY);
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(191, 219, 254, 0.5)';
-            ctx.beginPath();
-            ctx.arc(rightFootX + dir * 5, rightFootY, 9, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Arcade sweeping kick crescent arc
             ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 5;
             ctx.beginPath();
-            ctx.arc(rightFootX - dir * 8, rightFootY, 24, dir > 0 ? -0.65 : Math.PI - 0.65, dir > 0 ? 0.65 : Math.PI + 0.65);
+            ctx.arc(x + dir * 54, kickY, 28, dir > 0 ? -0.6 : Math.PI - 0.6, dir > 0 ? 0.6 : Math.PI + 0.6);
             ctx.stroke();
             ctx.restore();
+            return;
         }
+        
+        // Reference-style idle & walk leg poses
+        const dir = this.facingRight ? 1 : -1;
+        const legH = this.legLength || 60;
+        const walkSwing = this.isWalking ? Math.sin((this.animationFrame || 0) * 0.22) * 14 : 0;
+        const backFootX = x - dir * (22 + walkSwing);
+        const frontFootX = x + dir * (20 + walkSwing);
+
+        // Back leg
+        ctx.beginPath();
+        ctx.moveTo(x - dir * 8, y);
+        ctx.lineTo(x - dir * (18 + walkSwing), y + legH * 0.5);
+        ctx.lineTo(backFootX, y + legH - 4);
+        ctx.stroke();
+
+        // Front leg
+        ctx.beginPath();
+        ctx.moveTo(x + dir * 8, y);
+        ctx.lineTo(x + dir * (16 + walkSwing), y + legH * 0.5);
+        ctx.lineTo(frontFootX, y + legH - 4);
+        ctx.stroke();
+
+        // White martial arts shoes
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(backFootX - 8, y + legH - 8, 16, 8);
+        ctx.fillRect(frontFootX - 8, y + legH - 8, 16, 8);
     }
     
     getLegAngle() {
